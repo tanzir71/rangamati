@@ -8,7 +8,7 @@ import {layRoads,nearestRoad,project} from '../world/roads'
 import {VIEW,type Ride} from '../tuning'
 import type {Body} from '../sim/motion'
 
-const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,1,900)
+export const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,1,900)
 const renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas')!,antialias:true})
 renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFShadowMap

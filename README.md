@@ -8,7 +8,7 @@ Start at Asambosti in a green CNG auto-rickshaw. Follow the bends of the Link Ro
 
 ## Controls
 
-Steer with A and D, use W for throttle and S for reverse. Space brakes. Press Shift to cruise on a clear stretch. Stop at a jetty and press E to change vehicles. On a phone, drag the left stick to steer, hold Ahead to move or drag down to reverse.
+Steer with A and D, use W for throttle and S for reverse. Space brakes. Press Shift to cruise on a clear stretch. Stop at a jetty and press E to change vehicles or take a job. Choose 1, 2 or 3 and follow the white marker. Stop inside the destination ring until boarding or unloading finishes. Pay the joma at dawn to keep the keys. Esc pauses and saves. On a phone, drag the left stick to steer, hold Ahead to move or drag down to reverse.
 
 ## About me
 

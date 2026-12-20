@@ -39,7 +39,7 @@ const KIND:[string,number][] = [['village', 5], ['bazar', 2], ['fall', 2], ['sta
 /** Stop number i past a gate. The same for the whole run, so a place you found stays found. */
 export function farSite(gate: string, i: number, S: number) {
   const g = GATES.find((q) => q.key === gate)!, t = 760 + i * 820 + (hash(i, k(g), S + 20) - .5) * 360, side = hash(i, k(g), S + 21) < .5 ? -1 : 1; let r = hash(i, k(g), S + 22) * 14, kind = 'village'; for (const [n, w] of KIND) { if ((r -= w) < 0) { kind = n; break; } } if (i % 4 === 3) kind = 'bazar';
-  const n = Math.floor(hash(k(g), 7, S + 23) * 96), a = A[(n + i * 7 + k(g) * 4) % 16], b = B[(n + i * 5 + Math.floor(i / 16)) % 6], w = half(g, t, S), m = middle(g, t, S), P = (o: number) => world(g, t, m + side * o).map((v) => Math.round(v * 10) / 10);
+  const n = Math.floor(hash(k(g), 7, S + 23) * 96), a = A[(n + i * 7 + k(g) * 4) % 16], b = B[(n + i * 5 + Math.floor(i / 16)) % 6], w = half(g, t, S), m = middle(g, t, S), P = (o: number) => world(g, t, m + side * o).map((v) => Math.round(v * 10) / 10) as [number,number];
   const moor = P(Math.max(0, w - 12)), off = [18, 30, 42, 60, 80, 110, 150].find((q) => farWater(...(P(w + q) as [number,number]), S)[2] < -9) || 18, land = P(w + off); return { id: `${gate}:${i}`, gate, step: i, kind, en: a[0] + b[0], bn: a[1] + b[1], x: land[0], z: land[1], moor, land, level: 'low', far: true, sell: kind === 'bazar' ? 'jfr' : kind === 'village' && i % 2 ? 'j' : '', spot: kind === 'fall' ? 'fall' : kind === 'stay' ? 'valley' : '' };
 }
 /** Metres along the river from a gate to stop i, by walking the middle of the channel. */

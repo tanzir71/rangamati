@@ -1,5 +1,5 @@
 @import './pixel.css';
-body{overflow:hidden;touch-action:none;user-select:none}
+body{overflow:hidden;touch-action:pan-y;user-select:none}
 #world,#ui,#hud{position:absolute;inset:0}
 #loading{position:absolute;top:45%;width:100%;text-align:center}
 .mark{z-index:99}
@@ -7,7 +7,7 @@ button{background:none;border:none;color:inherit;font:inherit;cursor:pointer;tou
 button:hover,button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
 button:active{transform:translateY(2px)}
 .btn{height:42px;justify-content:center}
-#controls{display:none}
+#hud{touch-action:none}#controls{display:none}
 #actions,#strip{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;justify-content:center}
 #actions{bottom:26px}#strip{top:20px}
 #mini{right:24px;bottom:40px;padding:4px}
@@ -34,3 +34,18 @@ button:active{transform:translateY(2px)}
  .mark{right:14px;bottom:6px}
 }
 @media(max-width:600px){#sign .bn{display:none} #actions{bottom:156px} #helm{bottom:116px} #stick{bottom:8px;left:8px} #strip{top:202px}}
+
+#menu:not([hidden]){position:absolute;inset:0;background:rgba(23,26,43,.45);display:grid;place-items:center}
+.sheet{padding:14px 16px 18px;width:max-content;max-width:min(530px,94vw);max-height:calc(100dvh - 76px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.sheet p{max-width:420px}.wrap{flex-wrap:wrap}.buttons{justify-content:flex-end}.offer{text-align:left;padding:4px 8px;min-width:min(418px,78vw)}.offer .col{flex:1}.offer img{max-width:92px}.edge{overflow:hidden;height:26px}
+input,select{background:var(--ink);color:var(--paper);border:none;padding:8px;font:inherit;max-width:52vw}
+.side{position:absolute;inset:0 auto 0 0;width:min(468px,100vw);background:var(--ink);padding:clamp(24px,12vh,120px) 38px 22px 76px;gap:clamp(18px,6vh,60px);justify-content:center}
+.dither{position:absolute;left:100%;top:0;width:340px;height:100%;image-rendering:pixelated}
+.loom{position:absolute;left:0;top:0;bottom:0;overflow:hidden}
+.side>*:not(.dither,.loom){position:relative}
+.titlelist button{justify-content:flex-start;padding-left:28px}.side .mut{margin-top:auto}
+#score{user-select:text}.mission{padding:2px 8px 6px}
+#target{width:12px;height:12px;position:absolute;left:calc(50% - 6px);top:calc(50% - 6px);background:var(--paper);border:2px solid var(--ink)}
+#notice{left:50%;transform:translateX(-50%);bottom:24%;text-align:center}
+@media(max-height:540px),(max-width:610px){.side{padding:16px 24px 32px 46px;gap:12px;width:min(358px,100vw);overflow-y:auto;justify-content:flex-start}.titlelist{gap:0}.titlelist button{height:38px}.sheet{padding:6px 10px 10px;gap:6px}.offer{padding:0 4px}.offer .col{gap:0}.buttons{justify-content:center}#notice{bottom:34%}}
+

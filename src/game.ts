@@ -1,0 +1,161 @@
+import {act,joma,newRun,offersFor,summary} from './jobs/run'
+import {newSeed} from './jobs/rng'
+import {makeAtlas} from './jobs/atlas'
+import {isNight} from './jobs/calendar'
+import {ride} from './jobs/comfort'
+import {makeSaves} from './jobs/save'
+import {places,setSeed,type Place} from './world'
+import {position,dt,move,closest,type Body} from './sim/motion'
+import type {Run,By,Job,Atlas} from './jobs/types'
+import {input,resetInput} from './input'
+import {DRIVE,HELP,PACE,SAVE} from './tuning'
+import {screen,download} from './ui/screens'
+import {el} from './ui/hud'
+import {vehicle,load,resetMap} from './render/scene'
+import {crew} from './render/crew'
+
+const enabled=new Set(['fare','shared','ferry','cargo'])
+export class Game{
+ saves=makeSaves()
+ run:Run=newRun({seed:newSeed(),siteId:9})
+ current=this.saves.loadRun()
+ atlas:Atlas=makeAtlas({places},this.run.seed)
+ b=position(places[9],'cng',.9)
+ prev={...this.b}
+ page='title'
+ from='title'
+ offers:Job[]=[]
+ msg=''
+ remain=0
+ age=0
+ lastSave=0
+ error=''
+ active=false
+ seed=newSeed()
+ get by():By{return this.b.ride==='cng'?'road':'water'}
+ get at(){return Math.abs(this.b.v)<DRIVE.stopMps?closest(this.b):undefined}
+ get stage(){return this.run.job?.stages[this.run.stage]}
+ get mood(){const h=this.run.hour%24;return isNight(h)?'night':h<7?'dawn':h>=17?'dusk':'day'}
+ get inRing(){const s=this.stage,b=this.b;return s&&s.by===this.by&&Math.hypot(s.x-b.x,s.z-b.z)<=s.radiusM&&Math.abs(b.v)<DRIVE.stopMps}
+ get stageTime(){const k=this.stage?.kind;return k==='board'?PACE.boardS:k==='load'?PACE.loadS:k==='view'?PACE.viewS:k==='release'?12:1}
+ get level(){return .9}
+ get day(){return this.run.day-this.run.startDay+1}
+ notice(text:string,seconds=3){this.msg=text;this.remain=seconds}
+ show(page=''){
+ this.page=page;resetInput();el('hud').hidden=!!page;el('menu').hidden=!page
+ if(page)screen(this)
+ }
+ save(){
+ if(!this.active||this.run.over)return
+ this.lastSave=this.age;this.run.pose=this.b;this.run.safePose={...this.b}
+ if(!this.saves.saveRun(this.run)||!this.saves.persistent)this.error='Storage unavailable. This run only lasts until you leave.'
+ this.current=this.run
+ }
+ jump(b:Body){this.b=b;Object.assign(this.prev,b);crew(this,true)}
+ async start(r:Run){
+ this.run=r;this.atlas=makeAtlas({places},r.seed);setSeed(r.seed)
+ await Promise.all('driver_woman tourist tourist_2 student hill_man hill_woman net_man cargo_crate'.split(' ').map(load))
+ vehicle('cng',r.who);vehicle('boat',r.who)
+ resetMap(this.level)
+ this.jump(r.pose??position(this.atlas.site(r.siteId),'cng',this.level))
+ this.active=true;this.show();this.save()
+ this.notice(r.job?'Trip resumed':'W S · Drive   A D · Steer   Space · Brake   Shift · Cruise',5)
+ }
+ book(p:Place){
+ const r=this.run;r.siteId=p.id;r.parked[this.by]=p.id
+ this.offers=[]
+ for(let i=0;i<12&&this.offers.length<3;i++){
+ const list=offersFor(this.atlas,{...r,reroll:r.reroll+i*101})
+ for(const j of list)if(enabled.has(j.type)&&this.offers.length<3&&!j.stages.some(s=>typeof s.site==='string'))this.offers.push(j)
+ }
+ this.save();this.show('offers')
+ }
+ take(j:Job){
+ const r=this.run,by=j.stages[0].by
+ act.take(r,j)
+ this.jump(position(this.atlas.site(r.siteId),r.owns[by],this.level))
+ this.show();this.save()
+ }
+ advance(){
+ const r=this.run,s=this.stage!
+ r.waitS=0;r.siteId=s.site;r.parked[this.by]=s.site
+ if(act.stageDone(r)==='done'){
+ const result=act.complete(r,s.site)
+ this.notice('Tk '+result.pay+(result.late?' · Late':' + Tk '+result.tip+' tip'),5)
+ }else this.notice(s.kind==='board'?'All aboard':'Ready to go')
+ this.save()
+ }
+ pass(seconds:number){
+ const r=this.run
+ if(act.pass(r,seconds)){
+ act.dawn(r,false)
+ if(r.over){this.active=false;this.current=null;this.saves.addRun(summary(r,Date.now()));this.saves.clearRun();this.show('end')}
+ else{this.save();this.show('dawn')}
+ }
+ }
+ tick(){
+ if(this.page)return
+ this.age+=dt;this.remain-=dt
+ const {b,run:r}=this;Object.assign(this.prev,b)
+ move(b,input,this.level);input.boost=false
+ r.stats.metres+=b.dist-this.prev.dist
+ if(r.job){
+ const brake=Math.max(0,Math.abs(this.prev.v)-Math.abs(b.v))/dt/9.81
+ r.comfort=ride(r.comfort,dt,{brake,turn:Math.abs(b.turn*b.v)/9.81,load:r.job.type==='clinic'?1.6:1})
+ const s=this.stage!
+ if(this.inRing){
+ r.waitS=(r.waitS??0)+dt
+ if(r.waitS>=this.stageTime)this.advance()
+ }else r.waitS=0
+ }
+ const p=this.at
+ if(p&&p.id!==r.siteId){r.siteId=p.id;r.parked[this.by]=p.id;this.save()}
+ if(p?.spot==='quiet')b.engine=false
+ this.pass(dt)
+ if(this.age-this.lastSave>SAVE.everyS)this.save()
+ }
+ switchAt(p:Place){
+ const r=this.run,other=this.by==='road'?'water':'road'
+ if(!p.moor||!p.stand)return
+ r.siteId=p.id;r.parked[this.by]=p.id
+ if(r.parked[other]!==p.id){
+ const d=other==='road'?this.atlas.byRoad(r.parked.road,p.id):this.atlas.byWater(r.parked.water,p.id,r.level)
+ if(d==null||!act.send(r,other,d)){this.notice('The helper needs more taka');return}
+ }
+ this.jump(position(p,r.owns[other],this.level));this.show();this.save()
+ }
+ action(k:string){
+ const {run:r,b,page}=this,p=this.at
+ if(page){
+ if(k==='escape'||k==='back'){this.show((page==='end'||page==='title')?'title':page==='share'?'end':['new','past'].includes(page)?this.from:this.active?'':'title');return}
+ if(k==='new'||k==='past'){this.from=page;this.seed=newSeed();this.show(k)}
+ if(k==='title'){this.save();this.active=false;this.show('title')}
+ if(k==='resume'&&this.current)void this.start(this.current)
+ if(k==='continue')this.show()
+ if(k==='start'){
+ const seed=(el('seed') as HTMLInputElement).value.trim().replace(/[^a-z0-9_-]/gi,'').slice(0,28)||this.seed
+ void this.start(newRun({seed,siteId:9,who:(el('driver') as HTMLSelectElement).value}))
+ }
+ if(k==='share')this.show('share')
+ if(k==='copy')navigator.clipboard.writeText('Rangamati · Tk '+r.earned+' in '+(this.day-1)+' days · '+r.seed+' https://tanzir71.github.io/rangamati/').then(()=>el('copy').textContent='Copied').catch(()=>el('copy').textContent='Select the score to copy it')
+ if(k.startsWith('replay-')){this.seed=String(this.saves.runs()[+k.slice(7)].seed).replace(/[^a-z0-9_-]/gi,'').slice(0,28);this.show('new')}
+ if(k==='export')download('rangamati.txt',new Blob([this.saves.exportAll()],{type:'text/plain'}))
+ if(k==='import')el('file').click()
+ if(k==='clear'&&r.last&&r.marks&&r.money>=r.last.due){r.money-=r.last.due;r.marks--;this.save();this.show()}
+ if(k==='swap'&&p)this.switchAt(p)
+ if(k==='cancel'&&r.job){act.fail(r,r.siteId);r.waitS=0;this.show();this.save()}
+ if(page==='offers'){
+ if(k==='r'&&p){act.reroll(r);this.pass(HELP.askMin);if(!r.over&&this.page===page)this.book(p)}
+ if(this.offers[+k-1])this.take(this.offers[+k-1])
+ }
+ return
+ }
+ if(k==='escape'){this.save();this.show('pause')}
+ if(k==='e'&&p&&!r.job)this.book(p)
+ if(k==='shift')input.boost=true
+ if(k==='q'&&b.grounded){b.grounded=false;b.v=-1}
+ if(k==='o'&&p?.spot!=='quiet'){b.engine=!b.engine;this.notice(b.engine?'Engine on':'Engine off')}
+ if(k==='l')b.light=!b.light
+ if(k==='g'&&p?.spot!=='quiet')r.comfort=ride(r.comfort,dt,{honk:1})
+ }
+}

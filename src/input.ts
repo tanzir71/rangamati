@@ -10,7 +10,7 @@ export function readInput(){
  input.brake=brake||keys.has(' ')
 }
 export function bind(action:(key:string)=>void){
- addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
+ addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return;if(e.ctrlKey||e.metaKey||e.altKey)return
  const k=e.key.toLowerCase();if(k===' '||k.startsWith('arrow'))e.preventDefault()
  keys.add(k);if(!e.repeat)action(k)})
  addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))

@@ -1,0 +1,67 @@
+import {button as btn,el} from './hud'
+import {bangla,icon,weave} from './pixel.js'
+import {logo,marks,rule} from './parts.js'
+import {GAME} from './game.js'
+import {offerText} from './text.en'
+import type {Game} from '../game'
+import {joma} from '../jobs/run'
+export const safe=(t:unknown)=>String(t).replace(/[&<>"']/g,'')
+export function download(name:string,file:Blob){
+ const a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(file);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+}
+export function screen(g:Game){
+ const {run:r,page:k}=g,menu=el('menu'),back=btn('escape','Back'),go=(a:string,t:string)=>btn(a,t,'go')
+ let title='',content='',buttons=back
+ const current=g.current
+ menu.className=k
+ if(k==='title'){
+ menu.innerHTML=`<img class="bg" src="./img/bg_title.jpg" alt=""><div class="side col"><img class="dither" src="./img/dither.png" alt=""><div class="loom">${weave(Math.max(1100,innerHeight),2,true)}</div>
+ <div class="lit">${bangla(GAME.native,20,innerHeight<520?2:3)}</div><h1 aria-label="Rangamati">${logo(innerWidth<610||innerHeight<520?4:7)}</h1>
+ <div class="col g8 titlelist">${current?go('resume','Resume · Day '+(current.day-current.startDay+1)):''}${btn('new','New run',current?'ink':'go')}${btn('past','Past runs','ink')}</div>
+ <div class="mut">${g.error||(!g.saves.persistent?'Storage unavailable. Runs cannot be saved.':GAME.credit)}</div></div>`
+ return
+ }
+ if(k==='new'){
+ title='New run'
+ content=`<div class="row g12"><img class="px" src="./img/big_cng.png" alt=""><img class="px" src="./img/big_engine_nouka.png" alt=""></div><p>Start at Asambosti with Tk 500. Earn Tk 700 by dawn for the owner’s daily hire, the joma. Three missed payments end the run.</p>
+ <label class="row sp g8">Driver<select id="driver"><option value="driver">Tapan</option><option value="driver_woman">Mita</option></select></label>
+ <label class="row sp g8">Run seed<input id="seed" spellcheck="false" maxlength="28" value="${safe(g.seed)}"></label>${current?'<p>Starting over replaces your saved run.</p>':''}`
+ buttons=back+go('start','Start driving')
+ }
+ if(k==='pause'){
+ title='Paused'
+ content=`<div class="row sp"><span>Day ${g.day} · ${safe(r.seed)}</span><span>Tk ${r.money} · Joma ${joma(r)}</span></div>${rule}
+ <p>W S · Drive or reverse &nbsp; A D · Steer &nbsp; Space · Brake<br>Shift · Cruise &nbsp; E · Stop and trade &nbsp; O · Engine &nbsp; L · Lamp</p>
+ <div class="row wrap g8">${btn('past','Past runs')}${btn('title','Title screen')}${r.job?btn('cancel','Leave job'):''}</div><span class="mutp">${g.error||'Saved in this browser'}</span>`
+ buttons=go('continue','Resume')
+ }
+ if(k==='past'){
+ title='Past runs'
+ content=g.saves.runs().map((s,i)=>`<div class="row sp g8"><span class="t-title">Tk ${Number(s.score)}</span> ${Number(s.days)} days ${btn('replay-'+i,'Replay '+safe(s.seed))}</div>`).join('')||'<p>Finished runs appear here.</p>'
+ content+='<p>Export to keep a copy. Safari may clear saves after seven days away. Import adds past scores only.</p><input type="file" id="file" hidden accept=".txt"><span id="report"></span>'
+ buttons=back+btn('import','Import')+go('export','Export')
+ }
+ if(k==='offers'){
+ title=g.atlas.site(r.siteId).en
+ content=g.offers.map((j,i)=>{const t=offerText(j)
+ return `<button class="offer p-${i?'line':'pick'} row g12" data-do="${i+1}"><img class="px" alt="${j.by}" src="./img/${j.by==='road'?'v_cng':'v_engine_nouka'}.png"><span class="col g4"><span class="t-title">${t.title}</span><span class="mutp">${t.line} · ${['Calm','Fair','Bold'][i]}${j.timeLimitS?' · '+j.timeLimitS+' s':''}</span><span class="row g4">${icon('coins')} Tk ${j.pay}</span></span><span class="t-head lakec">${i+1}</span></button>`}).join('')
+ const p=g.at,other=g.by==='road'?'water':'road'
+ const cost=r.parked[other]===r.siteId?0:60+Math.round(((other==='road'?g.atlas.byRoad(r.parked.road,r.siteId):g.atlas.byWater(r.parked.water,r.siteId,r.level))??0)/250)*10
+ buttons=back+btn('r','R · Ask · 10 min')+(p?.stand&&p.moor?go('swap',(g.by==='road'?'Boat':'CNG')+(cost?' · Tk '+cost:'')):'')
+ }
+ if(k==='dawn'){
+ title='The joma book'
+ const due=r.last!.due
+ content=`<div class="row sp g12"><span class="t-title">Day ${g.day-1} · ${r.last!.paid?'Paid':'Missed'} Tk ${due}</span>${marks(r.marks)}</div>${rule}<p>Tk ${r.money} left. Tomorrow’s hire is Tk ${joma(r)}.</p>`
+ buttons=(r.marks&&r.money>=due?btn('clear','Clear one mark · Tk '+due):'')+go('continue','Day '+g.day)
+ }
+ if(k==='end'||k==='share'){
+ title=k==='share'?'Rangamati':'The keys go back'
+ content=`<div id="score" class="col g12"><span class="t-hero">Tk ${r.earned}</span>${rule}<div class="t-title">${g.day-1} days · ${r.stats.jobs} jobs · ${r.stats.people} people</div><p>${Math.round(r.stats.kg)} kg of fish · ${Object.keys(r.cards).length} postcards · ${safe(r.seed)}</p></div><span id="copy"></span>`
+ buttons=k==='end'?btn('title','Title')+btn('share','Share')+btn('export','Export')+go('new','Try again'):back+go('copy','Copy score')
+ }
+ menu.innerHTML=`<div class="p-paper col g12 sheet">${['dawn','end','share'].includes(k)?'<div class="edge">'+weave(600)+'</div>':''}<div class="row sp g12"><h2 class="t-head">${title}</h2>${k==='offers'?'<span>Tk '+r.money+'</span>':''}</div>${content}<div class="row g8 wrap buttons">${buttons}</div></div>`
+ if(k==='past')(el('file') as HTMLInputElement).onchange=async e=>{
+ const f=(e.target as HTMLInputElement).files?.[0];if(!f)return
+ try{const a=g.saves.importAll(await f.text());el('report').textContent=a.ok?a.added+' scores added':'Cannot read this file'}catch{el('report').textContent='Cannot read this file'}}
+}
