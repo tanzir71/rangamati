@@ -115,10 +115,10 @@ function lean(x:number,z:number,lv:number){
  }
  leanX+=(goalX-leanX)*.04;leanZ+=(goalZ-leanZ)*.04
 }
-export function draw(b:Body,t:number,lv:number,mood:keyof typeof MOOD='day'){
+export function draw(b:Body,t:number,lv:number,mood:keyof typeof MOOD='day',camp?:import('../sim/night').Camp,net=false){
  const {x,z,a}=b,car=b.ride==='cng',M=MOOD[mood]
  stream(x,z,lv,a)
- const view=car?VIEW.roadM:b.cruise?VIEW.cruiseM:VIEW.boatM
+ const view=camp?VIEW.campM:net?VIEW.netM:car?VIEW.roadM:b.cruise?VIEW.cruiseM:VIEW.boatM
  for(const o of Object.values(rides))o.visible=o===rides[b.ride]
  const ride=rides[b.ride]!
  U.uTime.value=t
@@ -128,15 +128,15 @@ export function draw(b:Body,t:number,lv:number,mood:keyof typeof MOOD='day'){
  ride.rotation.set(car?-Math.atan(lane.grade*Math.cos(a-lane.angle)):Math.sin(t)*.009,a,car?b.turn*b.v*.012:Math.cos(t)*.015,'YXZ')
  trail.visible=!car&&b.v>.1;trail.position.set(x-5*Math.sin(a),y+.16,z-5*Math.cos(a));trail.rotation.y=a+Math.PI+b.slip*.1;trail.scale.z=Math.max(.01,b.v/9)
  lean(x,z,lv)
- const cx=x+leanX+Math.sin(a)*b.v*.38,cz=z+leanZ+Math.cos(a)*b.v*.38
+ const cx=camp?.x??(x+leanX+Math.sin(a)*b.v*.38),cz=camp?.z??(z+leanZ+Math.cos(a)*b.v*.38)
  const w=view*innerWidth/innerHeight
  cam.left=-w/2;cam.right=w/2;cam.top=view/2;cam.bottom=-view/2;cam.updateProjectionMatrix()
- cam.position.set(cx+240,y+240,cz+240);cam.lookAt(cx,y,cz)
+ const focusY=camp?.y??y;cam.position.set(cx+240,focusY+240,cz+240);cam.lookAt(cx,focusY,cz)
  const X=Math.round(x*res/144)*144/res,Z=Math.round(z*res/144)*144/res
  sun.target.position.set(X,0,Z)
  sun.position.set(X+M.dir[0]*160,M.dir[1]*160,Z+M.dir[2]*160)
  sun.color.set(M.sun);sun.intensity=M.sunI;hemi.color.set(M.sky);hemi.groundColor.set(M.ground);hemi.intensity=M.hemiI
- U.uFocus.value.set(x,0,z);U.uFogC.value.set(M.fog);U.uFog.value.set(view*.83,view*1.7);U.uTint.value.fromArray(M.tint)
+ U.uFocus.value.set(cx,0,cz);U.uFogC.value.set(M.fog);U.uFog.value.set(view*.83,view*1.7);U.uTint.value.fromArray(M.tint)
  U.uSL.value.set(x+Math.sin(a)*8,z+Math.cos(a)*8,0,b.light?1:0)
  for(const tile of tiles.values()){
  const u=tile.water.uniforms

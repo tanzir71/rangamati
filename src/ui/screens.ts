@@ -5,6 +5,9 @@ import {GAME} from './game.js'
 import {offerText} from './text.en'
 import type {Game} from '../game'
 import {supply,pour} from '../sim/fuel'
+import {findCamp} from '../sim/night'
+import {value} from '../jobs/fishing'
+import {season} from '../jobs/calendar'
 import {historyText} from './lake'
 import {album} from './photo'
 import {RIDE,SHOP} from '../tuning'
@@ -75,10 +78,22 @@ export function screen(g:Game){
  content='<div id="tank"></div>'+ (q?.litres?'<p>Hold to pour · Tk '+q.price+' per litre</p><div class="row g8">'+go('pump','Fill tank')+(g.freeCans?btn('canfill','Fill cans'):'')+'</div>':'<p>No '+g.fuel+' for sale here today.</p>')
  buttons=back+(g.at?.sell?btn('shop','Shop'):'')+(r.reserve?.[g.fuel]?btn('use','Use can'):'')+(g.dry?btn('help','Wave for help'):'')
  }
+ if(k==='dusk'){
+ title='Dusk on the lake'
+ content='<p>Find a flat shore for camp, or keep travelling through the night. The joma is Tk '+joma(r)+'.</p><p>'+(season(r.day).ban?'Closed season. Nets are put away.':'At night, stop the boat and press F to fish. Lift when the shoal gathers close.')+'</p>'
+ buttons=btn('continue','Keep going')+(!season(r.day).ban&&g.by==='water'?btn('net','Fish'):'')+go('camp','Find camp')
+ }
+ if(k==='pitch'){
+ const c=findCamp(g)!
+ title='Pitch a tent'
+ content='<div class="row g12"><img src="./img/big_tent.png" class="px" alt=""><span>'+Math.round(c.quality*100)+'% · '+c.why+'<br>'+r.wood+' wood · '+r.food+' meals</span></div><p>One bundle burns for three hours. One meal feeds two people. Add wood and eat before sleeping.</p>'
+ buttons=back+go('pitch','Pitch here')
+ }
+ if((k==='offers'||k==='fuel'||k==='shop')&&g.at?.sell.includes('m')&&(r.fish||r.rui))buttons+=btn('fish-sale','Sell fish · Tk '+Math.round(value(r.fish,r.hour%24,r.ice,r.rui)*(r.catchShare??1)))
  if(k==='dawn'){
  title='The joma book'
  const due=r.last!.due
- content=`<div class="row sp g12"><span class="t-title">Day ${g.day-1} · ${r.last!.paid?'Paid':'Missed'} Tk ${due}</span>${marks(r.marks)}</div>${rule}<p>Tk ${r.money} left. Tomorrow’s hire is Tk ${joma(r)}.</p>`
+ content=`<p>${r.nightReport??''}</p><div class="row sp g12"><span class="t-title">Day ${g.day-1} · ${r.last!.paid?'Paid':'Missed'} Tk ${due}</span>${marks(r.marks)}</div>${rule}<p>Tk ${r.money} left. Tomorrow’s hire is Tk ${joma(r)}.</p>`
  buttons=(r.marks&&r.money>=due?btn('clear','Clear one mark · Tk '+due):'')+go('continue','Day '+g.day)
  }
  if(k==='end'||k==='share'){

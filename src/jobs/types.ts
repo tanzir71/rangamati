@@ -12,6 +12,7 @@ export interface Run extends Required<Setup>{
  startDay:number;hour:number;level:number;jobIndex:number;reroll:number;money:number;earned:number;marks:number;paidDays:number
  owns:Record<By,Ride>;parked:Record<By,Id>;fuel:Record<Fuel,number>;cans:number;wood:number;food:number;fish:number;rui:number;ice:boolean;hull:number;rest:number
  aboard:{people:number;guide:boolean;fisher:boolean};comfort:number;recent:{types:string[];sites:Id[];areas:string[]};job:Job|null;stage:number;jobClockS:number;cards:Record<string,number>;unsold:number;told:Id[];sold:Record<Id,number>
+ camp?:import('../sim/night').Camp;cast?:ReturnType<typeof import('./fishing').newCast>;casts?:number;dusk?:number;jobKg?:number;gatherS?:number;catchShare?:number;nightReport?:string
  bought?:Record<string,number>;reserve?:Record<Fuel,number>;unbilled?:Record<By,number>;heard?:string
  waitS?:number;pose:Body|null;safePose:Body|null;stats:{jobs:number;late:number;people:number;metres:number;kg:number;nights:number;dry:number};over:null|{siteId:Id;day:number};last?:{due:number;paid:boolean}
 }

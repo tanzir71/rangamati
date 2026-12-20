@@ -30,3 +30,11 @@ Choices. Traffic yields and slows the player. The seed chooses roadside meetings
 
 Next. Camp, dusk, lamp net and landing.
  
+## 5. Camp by the shore and lift a lamp net at night
+
+Done. Dusk, site selection, wood gathering, tent and fire, food, sleep through to dawn, shore fishing, lamp and shoal, lift, ice, falling price and landing sales. Haul enabled. Built and resumed the ferry in the browser with no console errors.
+
+Choices. Propose the best nearby spot when the player stops. Move to another bank to change it. The boat idles in place during a cast. Net and fire audio are part of milestone 8. Closed months already hide the net.
+
+Next. Overnight trips and guests.
+ 

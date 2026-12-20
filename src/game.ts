@@ -7,6 +7,7 @@ import {makeSaves} from './jobs/save'
 import {places,setSeed,type Place} from './world'
 import {position,dt,move,closest,type Body} from './sim/motion'
 import type {Run,By,Job,Atlas} from './jobs/types'
+import {nightTick,nightAction} from './sim/night'
 import {Traffic} from './sim/traffic'
 import {buildSites,townModels} from './render/sites'
 import type {Photo} from './ui/photo'
@@ -20,7 +21,7 @@ import {el} from './ui/hud'
 import {vehicle,load,resetMap} from './render/scene'
 import {crew} from './render/crew'
 
-const enabled=new Set(['fare','shared','ferry','cargo','clinic','tow','fuelrun','tour'])
+const enabled=new Set(['fare','shared','ferry','cargo','clinic','tow','fuelrun','tour','haul'])
 export class Game{
  saves=makeSaves()
  run:Run=newRun({seed:newSeed(),siteId:9})
@@ -59,6 +60,7 @@ export class Game{
  get mood(){const h=this.run.hour%24;return isNight(h)?'night':h<7?'dawn':h>=17?'dusk':'day'}
  get inRing(){const s=this.stage,b=this.b;return s&&s.by===this.by&&Math.hypot(s.x-b.x,s.z-b.z)<=s.radiusM&&Math.abs(b.v)<DRIVE.stopMps}
  get stageTime(){const k=this.stage?.kind;return k==='board'?PACE.boardS:k==='load'?PACE.loadS:k==='view'?PACE.viewS:k==='release'?12:1}
+ get afterDusk(){return this.run.hour>=18}
  get level(){return .9}
  get day(){return this.run.day-this.run.startDay+1}
  notice(text:string,seconds=3){this.msg=text;this.remain=seconds}
@@ -75,7 +77,7 @@ export class Game{
  jump(b:Body){this.traffic.reset();this.b=b;Object.assign(this.prev,b);crew(this,true);this.follow(this.stage?.site)}
  async start(r:Run){
  this.run=r;this.atlas=makeAtlas({places},r.seed);setSeed(r.seed)
- await Promise.all((townModels+' hill_jeep hill_bus dingi tour_boat driver_woman tourist tourist_2 student hill_man hill_woman net_man cargo_crate').split(' ').map(load))
+ await Promise.all((townModels+' campfire tent hill_jeep hill_bus dingi tour_boat driver_woman tourist tourist_2 student hill_man hill_woman net_man cargo_crate').split(' ').map(load))
  vehicle('cng',r.who);vehicle('boat',r.who)
  resetMap(this.level);buildSites(this)
  this.jump(r.pose??position(this.atlas.site(r.siteId),'cng',this.level))
@@ -93,7 +95,7 @@ export class Game{
  }
  take(j:Job){
  const r=this.run,by=j.stages[0].by
- act.take(r,j)
+ act.take(r,j);r.jobKg=0
  this.jump(position(this.atlas.site(r.siteId),r.owns[by],this.level))
  this.show();this.save()
  }
@@ -118,17 +120,18 @@ export class Game{
  if(this.page)return
  this.age+=dt;this.remain-=dt
  const {b,run:r}=this;Object.assign(this.prev,b)
+ if(nightTick(this))return
  const manual=this.dry?(this.by==='road'?input.gas*HELP.pushMps:Math.max(0,this.stroke-this.age)*HELP.paddleMps):0
  const traffic=this.traffic.update(this)
  const quiet=closest(b)?.spot==='quiet'
  if(quiet){b.engine=false;b.light=false}
- move(b,input,this.level,this.dry?0:traffic,quiet?input.gas*HELP.pushMps:manual);input.boost=false
+ if(!r.camp&&!r.cast&&!r.gatherS)move(b,input,this.level,this.dry?0:traffic,quiet?input.gas*HELP.pushMps:manual);input.boost=false
  burn(this,b.dist-this.prev.dist)
  if(r.job){
  const brake=Math.max(0,Math.abs(this.prev.v)-Math.abs(b.v))/dt/9.81
  r.comfort=ride(r.comfort,dt,{brake,turn:Math.abs(b.turn*b.v)/9.81,load:r.job.type==='clinic'?1.6:1})
  const s=this.stage!
- if(this.inRing&&(!(s.kind==='view'||s.kind==='release')||!b.engine)){
+ if(!['fish','camp','swap'].includes(s.kind)&&this.inRing&&(!(s.kind==='view'||s.kind==='release')||!b.engine)){
  r.waitS=(r.waitS??0)+dt
  if(r.waitS>=this.stageTime)this.advance()
  }else r.waitS=0
@@ -154,6 +157,7 @@ export class Game{
  }
  action(k:string){
  const {run:r,b,page}=this,p=this.at
+ if(nightAction(this,k))return
  if(page){
  if(['shop','about','album'].includes(k)){this.from=page;this.show(k);return}
  if(k.startsWith('buy-')){

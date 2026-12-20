@@ -11,7 +11,7 @@ export function mount(){
  <div id="sign" class="abs p-ink col g4"></div><div id="cash" class="abs p-ink col g4"></div>
  <div id="helm" class="abs p-ink row g12"></div>
  <div id="mini" data-do="m" role="button" aria-label="Chart" class="abs p-ink"><div><img src="./img/chart.png" class="px" id="map" alt=""><div id="trace" class="abs"></div><i id="target" hidden></i><svg id="pin" width="20" height="24" viewBox="0 0 10 12" shape-rendering="crispEdges"><path d="M4 0h2v2h1v2h1v2h1v2h1v3H7v-1H3v1H0V8h1V6h1V4h1V2h1z" fill="${C.ink}"/><path d="M4 2h2v2h1v2h1v2h1v1H1V8h1V6h1V4h1z" fill="${C.lamp}"/></svg></div></div>
- <div id="notice" class="abs"></div><div id="actions" class="row g8"></div><div id="strip" class="row g8"></div>
+ <div id="night" class="abs row g8"></div><div id="notice" class="abs"></div><div id="actions" class="row g8"></div><div id="strip" class="row g8"></div>
  <div id="controls"><div id="stick" class="abs p-slot"><div id="thumb" class="p-paper"></div></div><button id="gas" class="pad p-go t-title">Ahead</button><button id="brake" class="pad p-ink t-title">Brake</button></div></div><div id="menu"></div>`
 }
 export function hud(b:Body,g:import("../game").Game){
@@ -26,7 +26,7 @@ export function hud(b:Body,g:import("../game").Game){
  const j=u.job,s=g.stage,n=u.aboard.people
 
  html('actions',b.grounded?button('q','Q · Pole off','go'):g.dry?button('h','H · Help')+(u.reserve?.[g.fuel]?button('use','Use can'):'')+(g.at?button('fuel','Fuel','go'):'')+(car?'':button('a','Left')+button('d','Right')):g.at?button('e',j?'E · Fuel':'E · Stop here','go')+button('o',b.engine?'O · Engine off':'O · Start')+(!b.engine?button('c','Hold C'):''):!b.engine?button('o','O · Start engine'):'')
- html('strip',j&&s?`<div class="p-paper row g8 mission"><span class="col"><span class="t-title">${STAGE[s.kind]} ${s.p.at}</span><span class="mutp">${g.inRing?Math.ceil(g.stageTime-(u.waitS??0))+' s':(u.stage+1)+'/'+j.stages.length+' · '+j.km+' km'} · Tk ${j.pay}${j.timeLimitS?' · '+Math.ceil(j.timeLimitS-u.jobClockS)+' s':''}</span></span>${n?'<img class="px" alt="" src="./img/face_'+rider(g)+'.png"><span>'+face(u.comfort)+'<br>+'+tip(j.pay,u.comfort)+'</span>':''}</div>`:b.cruise?'<span class="p-ink">Cruise</span>':'')
+ html('strip',j&&s?`<div class="p-paper row g8 mission"><span class="col"><span class="t-title">${STAGE[s.kind]} ${s.p.at}</span><span class="mutp">${s.kind==='fish'?(u.jobKg??0).toFixed(1)+'/'+s.p.kg+' kg':s.kind==='camp'?'Pitch at dusk':g.inRing?Math.ceil(g.stageTime-(u.waitS??0))+' s':(u.stage+1)+'/'+j.stages.length+' · '+j.km+' km'} · Tk ${j.pay}${j.timeLimitS?' · '+Math.ceil(j.timeLimitS-u.jobClockS)+' s':''}</span></span>${n?'<img class="px" alt="" src="./img/face_'+rider(g)+'.png"><span>'+face(u.comfort)+'<br>+'+tip(j.pay,u.comfort)+'</span>':''}</div>`:b.cruise?'<span class="p-ink">Cruise</span>':'')
  html('notice',g.shutter>0?'<span class="p-ink row">Hold steady · '+(2-g.shutter).toFixed(1)+'</span>':g.remain>0?'<span class="p-ink row">'+g.msg+'</span>':'')
  if(lastPath!==g.path){lastPath=g.path;html('trace',trace(g.path))}
  el('trace').style.left=el('map').style.left;el('trace').style.top=el('map').style.top
@@ -34,8 +34,9 @@ export function hud(b:Body,g:import("../game").Game){
  const target=g.path.at(-1)
  if(s||target){const dx=(target?.[0]??s!.x)-b.x,dz=(target?.[1]??s!.z)-b.z,z=Math.max(5,Math.hypot(dx,dz)/(el('mini').clientWidth/2-18))
  pin.style.transform='translate('+dx/z+'px,'+dz/z+'px)'}
- pin.hidden=!s&&!target
+ pin.hidden=!s&&!target;nightHud(g)
 }
+import {nightHud} from './night'
 import {rider} from '../render/crew'
 import {joma} from '../jobs/run'
 import {STAGE} from './text.en'
