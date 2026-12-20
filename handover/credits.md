@@ -19,3 +19,17 @@ Show the first block on the credits screen. Keep the short line on the title scr
 The baked map is made from OpenStreetMap data, so anyone may ask for that data. `handover/tools/map` fetches the same extract again.
 
 Add here: each sound and its licence, and how the music was made.
+
+## Audio
+
+The four original Web Audio arrangements use a synthesized flute lead, strings and hand drum. A full variation lasts 256 beats at 58–82 BPM. The shortest cycle is over three minutes. Suno had no credits available. Engine pulses, horn, frogs, owl, breaking boughs and distant herd calls are synthesized in this project.
+
+The following recordings are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), sourced through [Terrarium’s audio collection](https://github.com/BrenoBertucci/Terrarium/blob/aadc04b5cba78c555f367887a6ecfddae8224f93/assets/audio/CREDITS.md). Each was converted to mono MP3 at 32 kHz and trimmed to at most 24 seconds.
+
+- Rain by Ylmir, [Rain](https://opengameart.org/content/rain-loopable)
+- Falls and thunder by rubberduck, [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2)
+- Birds by isaiah658, [Ambient Bird Sounds](https://opengameart.org/content/ambient-bird-sounds)
+- Forest by TinyWorlds, [Forest Ambience](https://opengameart.org/content/forest-ambience)
+- Waves by RandomMind, [Sea and river wave sounds](https://opengameart.org/content/sea-and-river-wave-sounds)
+- Bazar murmur by craigsmith, [Light café background](https://freesound.org/people/craigsmith/sounds/675073/)
+- Campfire by PagDev, [Fireplace Sound loop](https://opengameart.org/content/fireplace-sound-loop)

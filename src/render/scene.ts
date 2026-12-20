@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {simplify} from './lod'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {U,MOOD,propMat,heightAt} from './look'
 import {asphalt,makeTile,wake} from './geometry'
@@ -60,14 +61,20 @@ export function combined(o:T.Object3D){
  o.traverseVisible(m=>{if(m instanceof T.Mesh)geometries.push(m.geometry.clone().applyMatrix4(m.matrixWorld))})
  return mergeGeometries(geometries)!
 }
+const full=new Map<string,T.BufferGeometry>()
 function updateProps(x:number,z:number){
  for(const mesh of batches.values())mesh.count=0
  for(const tile of tiles.values())for(const [name,list] of Object.entries(tile.spots)){
- let mesh=batches.get(name)
+
  for(const [X,y,Z,a,s] of list){
  const dist=(X-x)**2+(Z-z)**2
- if(dist>VIEW.farM**2)continue
- if(!mesh){mesh=new T.InstancedMesh(combined(models[name]),propMat,2048);mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;batches.set(name,mesh);scene.add(mesh)}
+ if(dist>(phone?90:VIEW.farM)**2)continue
+ const lod=dist<(phone?24:VIEW.nearM)**2?0:dist<(phone?48:VIEW.midM)**2?1:2
+ const key=name+lod
+ let mesh=batches.get(key)
+ if(!mesh){if(!full.has(name))full.set(name,combined(models[name]))
+ const geo=full.get(name)!
+ mesh=new T.InstancedMesh(lod?simplify(geo,lod===1?5:2):geo,propMat,2048);mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=lod===0;mesh.receiveShadow=true;batches.set(key,mesh);scene.add(mesh)}
  dummy.position.set(X,y,Z);dummy.rotation.y=a;dummy.scale.setScalar(s);dummy.updateMatrix()
  mesh.setMatrixAt(mesh.count++,dummy.matrix)
  }}
@@ -115,17 +122,17 @@ function lean(x:number,z:number,lv:number){
  }
  leanX+=(goalX-leanX)*.04;leanZ+=(goalZ-leanZ)*.04
 }
-export function draw(b:Body,t:number,lv:number,mood:keyof typeof MOOD='day',camp?:import('../sim/night').Camp,net=false,sky="clear"){
+export function draw(b:Body,t:number,lv:number,mood:keyof typeof MOOD='day',camp?:import('../sim/night').Camp,net=false,sky="clear",reduce=false){
  const {x,z,a}=b,car=b.ride==='cng',M=MOOD[mood]
  stream(x,z,lv,a)
  const view=camp?VIEW.campM:net?VIEW.netM:car?VIEW.roadM:b.cruise?VIEW.cruiseM:VIEW.boatM
  for(const o of Object.values(rides))o.visible=o===rides[b.ride]
  const ride=rides[b.ride]!
  U.uTime.value=t
- const amp=sky==='squall'?1.1:sky==='rain'?.25:.06
+ const amp=reduce?.015:sky==='squall'?1.1:sky==='rain'?.25:.06
  const y=car?project(x,z,lane).y+.04:heightAt(x,z,t,amp)*W.step(0,40,W.shore(x,z,lv))
  ride.position.set(x,y,z)
- ride.rotation.set(car?-Math.atan(lane.grade*Math.cos(a-lane.angle)):Math.sin(t)*.009,a,car?b.turn*b.v*.012:Math.cos(t)*.015,'YXZ')
+ ride.rotation.set(reduce?0:car?-Math.atan(lane.grade*Math.cos(a-lane.angle)):Math.sin(t)*.009,a,reduce?0:car?b.turn*b.v*.012:Math.cos(t)*.015,'YXZ')
  trail.visible=!car&&b.v>.1;trail.position.set(x-5*Math.sin(a),y+.16,z-5*Math.cos(a));trail.rotation.y=a+Math.PI+b.slip*.1;trail.scale.z=Math.max(.01,b.v/9)
  lean(x,z,lv)
  const cx=camp?.x??(x+leanX+Math.sin(a)*b.v*.38),cz=camp?.z??(z+leanZ+Math.cos(a)*b.v*.38)

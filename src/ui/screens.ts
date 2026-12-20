@@ -8,6 +8,8 @@ import {supply,pour} from '../sim/fuel'
 import {findCamp} from '../sim/night'
 import {value} from '../jobs/fishing'
 import {season} from '../jobs/calendar'
+import {credits} from './credits'
+import {settingsMenu} from './settings'
 import {historyText} from './lake'
 import {album} from './photo'
 import {RIDE,SHOP} from '../tuning'
@@ -24,7 +26,7 @@ export function screen(g:Game){
  if(k==='title'){
  menu.innerHTML=`<img class="bg" src="./img/bg_title.jpg" alt=""><div class="side col"><img class="dither" src="./img/dither.png" alt=""><div class="loom">${weave(Math.max(1100,innerHeight),2,true)}</div>
  <div class="lit">${bangla(GAME.native,20,innerHeight<520?2:3)}</div><h1 aria-label="Rangamati">${logo(innerWidth<610||innerHeight<520?4:7)}</h1>
- <div class="col g8 titlelist">${current?go('resume','Resume · Day '+(current.day-current.startDay+1)):''}${btn('new','New run',current?'ink':'go')}${btn('past','Past runs','ink')}${btn('album','Postcards','ink')}</div>
+ <div class="col g8 titlelist">${current?go('resume','Resume · Day '+(current.day-current.startDay+1)):''}${btn('new','New run',current?'ink':'go')}${btn('past','Past runs','ink')}${btn('album','Postcards','ink')}${btn('settings','Settings','ink')}${btn('credits','Credits','ink')}</div>
  <div class="mut">${g.error||(!g.saves.persistent?'Storage unavailable. Runs cannot be saved.':GAME.credit)}</div></div>`
  return
  }
@@ -40,7 +42,7 @@ export function screen(g:Game){
  title='Paused'
  content=`<div class="row sp"><span>Day ${g.day} · ${safe(r.seed)}</span><span>Tk ${r.money} · Joma ${joma(r)}</span></div>${rule}
  <p>W S · Drive or reverse &nbsp; A D · Steer &nbsp; Space · Brake<br>Shift · Cruise &nbsp; E · Stop and trade &nbsp; O · Engine &nbsp; L · Lamp</p>
- <div class="row wrap g8">${btn('past','Past runs')}${btn('album','Postcards')}${btn('about','About the lake')}${btn('forest',g.settings.forest?'Heard, not met':'Herd crossings')}${btn('title','Title screen')}${r.job?btn('cancel','Leave job'):''}</div><span class="mutp">${g.error||'Saved in this browser'}</span>`
+ <div class="row wrap g8">${btn('past','Past runs')}${btn('album','Postcards')}${btn('about','About the lake')}${btn('settings','Settings')}${btn('title','Title screen')}${r.job?btn('cancel','Leave job'):''}</div><span class="mutp">${g.error||'Saved in this browser'}</span>`
  buttons=go('continue','Resume')
  }
  if(k==='past'){
@@ -57,6 +59,8 @@ export function screen(g:Game){
  const cost=r.parked[other]===r.siteId?0:60+Math.round(((other==='road'?g.atlas.byRoad(r.parked.road,r.siteId):g.atlas.byWater(r.parked.water,r.siteId,r.level))??0)/250)*10
  buttons=back+(p?.sell?btn('shop','Shop'):'')+btn('fuel','Fuel')+btn('r','R · Ask · 10 min')+(p?.stand&&p.moor?go('swap',(g.by==='road'?'Boat':'CNG')+(cost?' · Tk '+cost:'')):'')
  }
+ if(k==='settings'){title='Settings';content=settingsMenu(g)}
+ if(k==='credits'){title='Credits';content='<p>Rangamati by Tanzir Rahman · tanziro.com</p>'+credits.replace(/\[([^\]]+)\]\((https:[^)]+)\)/g,'<a target="_blank" rel="noopener" href="$2">$1</a>')}
  if(k==='about'){title='About the lake';content=historyText}
  if(k==='photo'||k==='album'){
  title=k==='photo'?'Picture taken':'Postcards'
@@ -103,7 +107,7 @@ export function screen(g:Game){
  if(k==='end'||k==='share'){
  title=k==='share'?'Rangamati':'The keys go back'
  content=`<div id="score" class="col g12"><span class="t-hero">Tk ${r.earned}</span>${rule}<div class="t-title">${g.day-1} days · ${r.stats.jobs} jobs · ${r.stats.people} people</div><p>${Math.round(r.stats.kg)} kg of fish · ${Object.keys(r.cards).length} postcards · ${safe(r.seed)}</p></div><span id="copy"></span>`
- buttons=k==='end'?btn('title','Title')+btn('share','Share')+btn('export','Export')+go('new','Try again'):back+go('copy','Copy score')
+ buttons=k==='end'?btn('title','Title')+btn('share','Share')+btn('export','Export')+go('new','Try again'):back+btn('copy','Copy score')+go('png','Save PNG')
  }
  menu.innerHTML=`<div class="p-paper col g12 sheet">${['dawn','end','share'].includes(k)?'<div class="edge">'+weave(600)+'</div>':''}<div class="row sp g12"><h2 class="t-head">${title}</h2>${k==='offers'?'<span>Tk '+r.money+'</span>':''}</div>${content}<div class="row g8 wrap buttons">${buttons}</div></div>`
  if(k==='fuel'){

@@ -12,12 +12,12 @@ export function mount(){
  <div id="helm" class="abs p-ink row g12"></div>
  <div id="mini" data-do="m" role="button" aria-label="Chart" class="abs p-ink"><div><img src="./img/chart.png" class="px" id="map" alt=""><canvas class="abs px" width="62" height="62" id="far" style="width:124px;height:124px;left:calc(50% - 62px);top:calc(50% - 62px)" hidden></canvas><div id="trace" class="abs"></div><i id="target" hidden></i><svg id="pin" width="20" height="24" viewBox="0 0 10 12" shape-rendering="crispEdges"><path d="M4 0h2v2h1v2h1v2h1v2h1v3H7v-1H3v1H0V8h1V6h1V4h1V2h1z" fill="${C.ink}"/><path d="M4 2h2v2h1v2h1v2h1v1H1V8h1V6h1V4h1z" fill="${C.lamp}"/></svg></div></div>
  <div id="night" class="abs row g8"></div><div id="notice" class="abs"></div><div id="actions" class="row g8"></div><div id="strip" class="row g8"></div>
- <div id="controls"><div id="stick" class="abs p-slot"><div id="thumb" class="p-paper"></div></div><button id="gas" class="pad p-go t-title">Ahead</button><button id="brake" class="pad p-ink t-title">Brake</button></div></div><div id="menu"></div>`
+ <div id="controls"><button class="abs p-ink" id="lamp" data-do="l">Lamp</button><div id="stick" class="abs p-slot"><div id="thumb" class="p-paper"></div></div><button id="gas" class="pad p-go t-title">Ahead</button><button id="brake" class="pad p-ink t-title">Brake</button></div></div><div id="menu"></div>`
 }
 export function hud(b:Body,g:import("../game").Game){
  const {run:u}=g,h=u.hour%24
  const p=closest(b,65),car=b.ride==='cng',r=RIDE[b.ride],speed=Math.round(Math.abs(b.v)*3.6)
- html('sign',`<div class="row g8">${p?.bn?bangla(p.bn,14):''}<span class="lit t-title">${p?.en??(car?'Hill road':'Kaptai Lake')}</span></div><span class="mut wide">${r.en} · Day ${u.day-u.startDay+1} · ${time(h)} · ${season(u.day).en}</span>${dayLine(h)}`)
+ html('sign',`<div class="row g8">${p?.bn?bangla(p.bn,14):''}<span class="lit t-title">${p?.en??(car?'Hill road':'Kaptai Lake')}</span></div><span class="mut hudtime">${r.en} · Day ${u.day-u.startDay+1} · ${time(h)} · ${season(u.day).en}</span>${dayLine(h)}`)
  html('cash',`<div class="row g8">${icon('coins')}<span class="t-head">Tk ${u.money}</span><button data-do="escape" aria-label="Pause">Ⅱ</button></div><div class="row g8">Joma ${joma(u)} ${marks(u.marks)}</div>`)
  html('helm',`<div class="col g4"><span class="row g8">${icon('fuel')}${bar(u.fuel[g.fuel]/r.tank,C.lamp,8)}</span><span>${u.fuel[g.fuel].toFixed(1)} L · ${r.fuel}</span></div><div class="col"><div class="row g4"><span class="t-head">${speed}</span>km/h</div><span class="wide">${stairs(speed,Math.round(r.cruise*3.6))}</span></div>`)
  el('map').style.left='calc(50% - '+Math.round(b.x/5)+'px)';el('map').style.top='calc(50% - '+Math.round(b.z/5)+'px)'

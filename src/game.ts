@@ -8,6 +8,9 @@ import {places,setSeed,type Place} from './world'
 import {position,dt,move,closest,type Body} from './sim/motion'
 import type {Run,By,Job,Atlas} from './jobs/types'
 import {nightTick,nightAction} from './sim/night'
+import {sound} from './audio/sound'
+import {saveCard} from './ui/share'
+import {change} from './ui/settings'
 import {Conditions} from './sim/environment'
 import {weatherModels} from './render/weather'
 import {restorePlaces,extend,floatFree} from './world/extend'
@@ -28,6 +31,8 @@ const enabled=new Set(['fare','shared','ferry','cargo','clinic','tow','fuelrun',
 export class Game{
  saves=makeSaves()
  settings=this.saves.settings()
+ remap=''
+ constructor(){delete this.settings.album;this.settings.reduce??=matchMedia('(prefers-reduced-motion:reduce)').matches}
  conditions=new Conditions()
  get capacity(){return RIDE[this.b.ride].tank}
  run:Run=newRun({seed:newSeed(),siteId:9})
@@ -173,6 +178,9 @@ export class Game{
  const {run:r,b,page}=this,p=this.at
  if(nightAction(this,k))return
  if(page){
+ if(k==='settings'||k==='credits'){this.from=page;this.show(k);return}
+ if(k==='png'){void saveCard(this);return}
+ if(change(this,k))return
  if(k==='forest'){this.settings.forest=!this.settings.forest;this.saves.saveSettings({...this.saves.settings(),...this.settings});if(this.settings.forest&&this.conditions.hazard?.kind==='elephants')this.conditions.hazard=undefined;this.show(page);return}
  if(k==='tour'||k==='speed'){
  if(act.upgrade(r,'water',k)){
@@ -196,7 +204,7 @@ export class Game{
  if(k==='fuel'){this.show('fuel');return}
  if(k==='use'){refill(this);this.show();return}
  if(k==='help'){help(this);if(this.page==='fuel')this.show();return}
- if(k==='escape'||k==='back'){this.show((page==='end'||page==='title')?'title':page==='share'?'end':['new','past','album','about'].includes(page)?this.from:this.active?'':'title');return}
+ if(k==='escape'||k==='back'){this.show((page==='end'||page==='title')?'title':page==='share'?'end':['new','past','album','about','settings','credits'].includes(page)?this.from:this.active?'':'title');return}
  if(k==='new'||k==='past'){this.from=page;this.seed=newSeed();this.show(k)}
  if(k==='title'){this.save();this.active=false;this.show('title')}
  if(k==='resume'&&this.current)void this.start(this.current)
@@ -234,6 +242,6 @@ export class Game{
  if(k==='o'&&p?.spot!=='quiet'){b.engine=!b.engine;this.notice(b.engine?'Engine on':'Engine off')}
  if(k==='bail')this.conditions.bail=this.age+2
  if(k==='l'&&this.conditions.hazard?.kind!=='elephants')b.light=!b.light
- if(k==='g'&&this.conditions.hazard?.kind!=='elephants'&&p?.spot!=='quiet')r.comfort=ride(r.comfort,dt,{honk:1})
+ if(k==='g'&&this.conditions.hazard?.kind!=='elephants'&&p?.spot!=='quiet'){sound.horn();r.comfort=ride(r.comfort,dt,{honk:1})}
  }
 }

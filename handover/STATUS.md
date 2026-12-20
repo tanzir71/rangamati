@@ -54,3 +54,11 @@ Choices. Weather and local hazards use a short warning and a single encounter at
 
 Next. Audio, phone layouts, accessibility, credits, offline cache, share image and performance work.
  
+## 8. Add music, offline play, phone controls and accessible settings
+
+Done. Music and ambient sound, credits, alternate key bindings, clear type, reduced motion, text warnings, gamepad input, safe areas, phone menus and prompt, a PNG share card, cached static assets for HTTPS and three levels of instanced vegetation. Built, resumed, drove and paused with no console errors.
+
+Changed. Suno Create reported zero monthly credits in the built-in browser. No purchase was made. Four original Web Audio tracks use slow flute, strings and drum parts with crossfades instead. Eight CC0 samples are credited, with synthesized engine, horn and animal cues. The layouts adapt the reference to the screen rather than requiring 844 by 390. Accessibility and performance still need the final checks.
+
+Next. Milestone 9 tests, browser play, balancing and fixes.
+ 
