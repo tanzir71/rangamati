@@ -1,3 +1,6 @@
+import {drawTraffic} from './render/traffic'
+import {target} from './render/sites'
+import {capture} from './ui/photo'
 import {Timer} from 'three'
 import {draw} from './render/scene'
 import {Game} from './game'
@@ -19,7 +22,8 @@ export function play(){
  while(acc>=dt){game.tick();acc-=dt}
  Object.assign(frame,game.b)
  for(const k of ['x','z','a'] as const)frame[k]=game.prev[k]+(game.b[k]-game.prev[k])*acc/dt
- crew(game);draw(frame,game.age+acc,game.level,game.mood)
+ crew(game);target(game);drawTraffic(game.traffic);draw(frame,game.age+acc,game.level,game.mood)
+ if(game.shoot){game.shoot=false;capture(game)}
  if(game.age>=next){hud(game.b,game);next=game.age+.1}
  }
  requestAnimationFrame(loop)

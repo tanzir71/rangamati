@@ -7,7 +7,10 @@ import {makeSaves} from './jobs/save'
 import {places,setSeed,type Place} from './world'
 import {position,dt,move,closest,type Body} from './sim/motion'
 import type {Run,By,Job,Atlas} from './jobs/types'
-import {input,resetInput} from './input'
+import {Traffic} from './sim/traffic'
+import {buildSites,townModels} from './render/sites'
+import type {Photo} from './ui/photo'
+import {input,keys,resetInput} from './input'
 import {burn,help,pour,refill} from './sim/fuel'
 import {pathFor,chart} from './ui/chart'
 import type {Id,Point} from './world'
@@ -17,7 +20,7 @@ import {el} from './ui/hud'
 import {vehicle,load,resetMap} from './render/scene'
 import {crew} from './render/crew'
 
-const enabled=new Set(['fare','shared','ferry','cargo','clinic','tow','fuelrun'])
+const enabled=new Set(['fare','shared','ferry','cargo','clinic','tow','fuelrun','tour'])
 export class Game{
  saves=makeSaves()
  run:Run=newRun({seed:newSeed(),siteId:9})
@@ -37,6 +40,11 @@ export class Game{
  seed=newSeed()
  destination?:Id
  path:Point[]=[]
+ traffic=new Traffic()
+ photo?:Photo
+ shutter=0
+ shoot=false
+ get sky(){return 'clear'}
  stroke=0
  side=''
  get fuel(){return RIDE[this.b.ride].fuel}
@@ -64,12 +72,12 @@ export class Game{
  if(!this.saves.saveRun(this.run)||!this.saves.persistent)this.error='Storage unavailable. This run only lasts until you leave.'
  this.current=this.run
  }
- jump(b:Body){this.b=b;Object.assign(this.prev,b);crew(this,true);this.follow(this.stage?.site)}
+ jump(b:Body){this.traffic.reset();this.b=b;Object.assign(this.prev,b);crew(this,true);this.follow(this.stage?.site)}
  async start(r:Run){
  this.run=r;this.atlas=makeAtlas({places},r.seed);setSeed(r.seed)
- await Promise.all('driver_woman tourist tourist_2 student hill_man hill_woman net_man cargo_crate'.split(' ').map(load))
+ await Promise.all((townModels+' hill_jeep hill_bus dingi tour_boat driver_woman tourist tourist_2 student hill_man hill_woman net_man cargo_crate').split(' ').map(load))
  vehicle('cng',r.who);vehicle('boat',r.who)
- resetMap(this.level)
+ resetMap(this.level);buildSites(this)
  this.jump(r.pose??position(this.atlas.site(r.siteId),'cng',this.level))
  this.active=true;this.show();this.save()
  this.notice(r.job?'Trip resumed':'W S · Drive   A D · Steer   Space · Brake   Shift · Cruise',5)
@@ -111,20 +119,26 @@ export class Game{
  this.age+=dt;this.remain-=dt
  const {b,run:r}=this;Object.assign(this.prev,b)
  const manual=this.dry?(this.by==='road'?input.gas*HELP.pushMps:Math.max(0,this.stroke-this.age)*HELP.paddleMps):0
- move(b,input,this.level,this.dry?0:1,manual);input.boost=false
+ const traffic=this.traffic.update(this)
+ const quiet=closest(b)?.spot==='quiet'
+ if(quiet){b.engine=false;b.light=false}
+ move(b,input,this.level,this.dry?0:traffic,quiet?input.gas*HELP.pushMps:manual);input.boost=false
  burn(this,b.dist-this.prev.dist)
  if(r.job){
  const brake=Math.max(0,Math.abs(this.prev.v)-Math.abs(b.v))/dt/9.81
  r.comfort=ride(r.comfort,dt,{brake,turn:Math.abs(b.turn*b.v)/9.81,load:r.job.type==='clinic'?1.6:1})
  const s=this.stage!
- if(this.inRing){
+ if(this.inRing&&(!(s.kind==='view'||s.kind==='release')||!b.engine)){
  r.waitS=(r.waitS??0)+dt
  if(r.waitS>=this.stageTime)this.advance()
  }else r.waitS=0
  }
  const p=this.at
  if(p&&p.id!==r.siteId){r.siteId=p.id;r.parked[this.by]=p.id;this.save()}
- if(p?.spot==='quiet')b.engine=false
+ if(p&&!b.engine&&keys.has('c')){
+ this.shutter+=dt
+ if(this.shutter>=2){this.shoot=true;this.shutter=0}
+ }else this.shutter=0
  this.pass(dt)
  if(this.age-this.lastSave>SAVE.everyS)this.save()
  }
@@ -141,13 +155,21 @@ export class Game{
  action(k:string){
  const {run:r,b,page}=this,p=this.at
  if(page){
+ if(['shop','about','album'].includes(k)){this.from=page;this.show(k);return}
+ if(k.startsWith('buy-')){
+ const key=k.slice(4)
+ if(key==='repair')act.mend(r)
+ else if(key==='sell')act.sellCards(r)
+ else act.buy(r,key as 'food'|'can'|'wood'|'ice')
+ this.save();this.show('shop');return
+ }
  if(k==='m'&&page==='chart'||k==='follow'){this.show();return}
  if(k==='unroute'){this.follow(this.stage?.site);this.show();return}
  if(k.startsWith('to-')){this.destination=+k.slice(3);this.show('chart');return}
  if(k==='fuel'){this.show('fuel');return}
  if(k==='use'){refill(this);this.show();return}
  if(k==='help'){help(this);if(this.page==='fuel')this.show();return}
- if(k==='escape'||k==='back'){this.show((page==='end'||page==='title')?'title':page==='share'?'end':['new','past'].includes(page)?this.from:this.active?'':'title');return}
+ if(k==='escape'||k==='back'){this.show((page==='end'||page==='title')?'title':page==='share'?'end':['new','past','album','about'].includes(page)?this.from:this.active?'':'title');return}
  if(k==='new'||k==='past'){this.from=page;this.seed=newSeed();this.show(k)}
  if(k==='title'){this.save();this.active=false;this.show('title')}
  if(k==='resume'&&this.current)void this.start(this.current)
@@ -172,6 +194,7 @@ export class Game{
  }
  if(k==='escape'){this.save();this.show('pause')}
  if(k==='m')this.show('chart')
+ if(k==='c'&&b.engine)this.notice('Stop and switch off the engine with O')
  if(k==='e'&&p){if(!r.job)this.book(p);else this.show('fuel')}
  if(k==='h')help(this)
  if(k==='use')refill(this)

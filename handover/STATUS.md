@@ -22,3 +22,11 @@ Choices. The line uses a local path search, while the distance label is the whol
 
 Next. Places, tours, encounters, stores, photos and local history.
  
+## 4. Add visitor tours, landmarks, shops and a postcard album
+
+Done. Distinct site models, suspension bridge, seasonal waterfall assets, traffic, goats, waving riders, destination rings, shops, tours, the supplied lake history, photos and the persistent album. Build opened and the saved ferry played without console errors.
+
+Choices. Traffic yields and slows the player. The seed chooses roadside meetings. Shop service happens from the vehicle. Buildings use the supplied approximate land points and a shared kit. The nine estimated positions and Dhanpata remain as delivered. Bangla and cultural review by local readers remain open as noted in open-gaps.md.
+
+Next. Camp, dusk, lamp net and landing.
+ 

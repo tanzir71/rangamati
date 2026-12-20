@@ -102,7 +102,7 @@ export async function init(lv:number){
  for(const m of await (await fetch('./models/manifest.json')).json()){files[m.name]=m.file;tall[m.name]=m.size.height_y}
  await Promise.all('driver cng engine_nouka shore_rocks kash_reeds house_tin lake_cottage mango_tree house_thatch banana_clump paddy_plot pineapple_rows garjan_tree garjan_young bamboo_clump hill_scrub terminal_pontoon'.split(' ').map(load))
  vehicle('cng');vehicle('boat')
- for(const p of W.places)if(p.moor){const dock=model('terminal_pontoon');dock.position.set(p.moor[0]-6,.1,p.moor[1]);scene.add(dock)}
+
  resetMap(lv)
 }
 let leanX=0,leanZ=0,goalX=0,goalZ=0,shift=0

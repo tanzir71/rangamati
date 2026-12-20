@@ -16,6 +16,8 @@ export function bind(action:(key:string)=>void){
  addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
  addEventListener('blur',resetInput)
  document.addEventListener('click',e=>{const btn=(e.target as Element).closest<HTMLElement>('[data-do]');if(btn)action(btn.dataset.do!)})
+ document.addEventListener('pointerdown',e=>{const btn=(e.target as Element).closest<HTMLElement>('[data-do="c"]');if(btn)keys.add('c')})
+ for(const event of ['pointerup','pointercancel'])document.addEventListener(event,()=>keys.delete('c'))
  let tap=-Infinity,y=0
  for(const id of ['stick','gas','brake']){
  const node=el(id)

@@ -25,9 +25,9 @@ export function hud(b:Body,g:import("../game").Game){
 
  const j=u.job,s=g.stage,n=u.aboard.people
 
- html('actions',b.grounded?button('q','Q · Pole off','go'):g.dry?button('h','H · Help')+(u.reserve?.[g.fuel]?button('use','Use can'):'')+(g.at?button('fuel','Fuel','go'):'')+(car?'':button('a','Left')+button('d','Right')):g.at?button('e',j?'E · Fuel':'E · Stop here','go'):!b.engine?button('o','O · Start engine'):'')
+ html('actions',b.grounded?button('q','Q · Pole off','go'):g.dry?button('h','H · Help')+(u.reserve?.[g.fuel]?button('use','Use can'):'')+(g.at?button('fuel','Fuel','go'):'')+(car?'':button('a','Left')+button('d','Right')):g.at?button('e',j?'E · Fuel':'E · Stop here','go')+button('o',b.engine?'O · Engine off':'O · Start')+(!b.engine?button('c','Hold C'):''):!b.engine?button('o','O · Start engine'):'')
  html('strip',j&&s?`<div class="p-paper row g8 mission"><span class="col"><span class="t-title">${STAGE[s.kind]} ${s.p.at}</span><span class="mutp">${g.inRing?Math.ceil(g.stageTime-(u.waitS??0))+' s':(u.stage+1)+'/'+j.stages.length+' · '+j.km+' km'} · Tk ${j.pay}${j.timeLimitS?' · '+Math.ceil(j.timeLimitS-u.jobClockS)+' s':''}</span></span>${n?'<img class="px" alt="" src="./img/face_'+rider(g)+'.png"><span>'+face(u.comfort)+'<br>+'+tip(j.pay,u.comfort)+'</span>':''}</div>`:b.cruise?'<span class="p-ink">Cruise</span>':'')
- html('notice',g.remain>0?'<span class="p-ink row">'+g.msg+'</span>':'')
+ html('notice',g.shutter>0?'<span class="p-ink row">Hold steady · '+(2-g.shutter).toFixed(1)+'</span>':g.remain>0?'<span class="p-ink row">'+g.msg+'</span>':'')
  if(lastPath!==g.path){lastPath=g.path;html('trace',trace(g.path))}
  el('trace').style.left=el('map').style.left;el('trace').style.top=el('map').style.top
  const pin=el('target')

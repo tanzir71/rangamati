@@ -5,7 +5,9 @@ import {GAME} from './game.js'
 import {offerText} from './text.en'
 import type {Game} from '../game'
 import {supply,pour} from '../sim/fuel'
-import {RIDE} from '../tuning'
+import {historyText} from './lake'
+import {album} from './photo'
+import {RIDE,SHOP} from '../tuning'
 import {joma} from '../jobs/run'
 export const safe=(t:unknown)=>String(t).replace(/[&<>"']/g,'')
 export function download(name:string,file:Blob){
@@ -19,7 +21,7 @@ export function screen(g:Game){
  if(k==='title'){
  menu.innerHTML=`<img class="bg" src="./img/bg_title.jpg" alt=""><div class="side col"><img class="dither" src="./img/dither.png" alt=""><div class="loom">${weave(Math.max(1100,innerHeight),2,true)}</div>
  <div class="lit">${bangla(GAME.native,20,innerHeight<520?2:3)}</div><h1 aria-label="Rangamati">${logo(innerWidth<610||innerHeight<520?4:7)}</h1>
- <div class="col g8 titlelist">${current?go('resume','Resume · Day '+(current.day-current.startDay+1)):''}${btn('new','New run',current?'ink':'go')}${btn('past','Past runs','ink')}</div>
+ <div class="col g8 titlelist">${current?go('resume','Resume · Day '+(current.day-current.startDay+1)):''}${btn('new','New run',current?'ink':'go')}${btn('past','Past runs','ink')}${btn('album','Postcards','ink')}</div>
  <div class="mut">${g.error||(!g.saves.persistent?'Storage unavailable. Runs cannot be saved.':GAME.credit)}</div></div>`
  return
  }
@@ -34,7 +36,7 @@ export function screen(g:Game){
  title='Paused'
  content=`<div class="row sp"><span>Day ${g.day} · ${safe(r.seed)}</span><span>Tk ${r.money} · Joma ${joma(r)}</span></div>${rule}
  <p>W S · Drive or reverse &nbsp; A D · Steer &nbsp; Space · Brake<br>Shift · Cruise &nbsp; E · Stop and trade &nbsp; O · Engine &nbsp; L · Lamp</p>
- <div class="row wrap g8">${btn('past','Past runs')}${btn('title','Title screen')}${r.job?btn('cancel','Leave job'):''}</div><span class="mutp">${g.error||'Saved in this browser'}</span>`
+ <div class="row wrap g8">${btn('past','Past runs')}${btn('album','Postcards')}${btn('about','About the lake')}${btn('title','Title screen')}${r.job?btn('cancel','Leave job'):''}</div><span class="mutp">${g.error||'Saved in this browser'}</span>`
  buttons=go('continue','Resume')
  }
  if(k==='past'){
@@ -49,13 +51,29 @@ export function screen(g:Game){
  return `<button class="offer p-${i?'line':'pick'} row g12" data-do="${i+1}"><img class="px" alt="${j.by}" src="./img/${j.by==='road'?'v_cng':'v_engine_nouka'}.png"><span class="col g4"><span class="t-title">${t.title}</span><span class="mutp">${t.line} · ${['Calm','Fair','Bold'][i]}${j.timeLimitS?' · '+j.timeLimitS+' s':''}</span><span class="row g4">${icon('coins')} Tk ${j.pay}</span></span><span class="t-head lakec">${i+1}</span></button>`}).join('')
  const p=g.at,other=g.by==='road'?'water':'road'
  const cost=r.parked[other]===r.siteId?0:60+Math.round(((other==='road'?g.atlas.byRoad(r.parked.road,r.siteId):g.atlas.byWater(r.parked.water,r.siteId,r.level))??0)/250)*10
- buttons=back+btn('fuel','Fuel')+btn('r','R · Ask · 10 min')+(p?.stand&&p.moor?go('swap',(g.by==='road'?'Boat':'CNG')+(cost?' · Tk '+cost:'')):'')
+ buttons=back+(p?.sell?btn('shop','Shop'):'')+btn('fuel','Fuel')+btn('r','R · Ask · 10 min')+(p?.stand&&p.moor?go('swap',(g.by==='road'?'Boat':'CNG')+(cost?' · Tk '+cost:'')):'')
+ }
+ if(k==='about'){title='About the lake';content=historyText}
+ if(k==='photo'||k==='album'){
+ title=k==='photo'?'Picture taken':'Postcards'
+ const list=k==='photo'?[g.photo!]:Object.values(album(g))
+ content=list.length?'<div class="row g12 wrap album">'+list.map(p=>'<figure class="col g4"><img class="px" width="232" height="152" src="'+p.image+'" alt=""><figcaption>'+safe(p.name)+'</figcaption></figure>').join('')+'</div>':'<p>Stop at a place, switch off the engine with O and hold C for two seconds.</p>'
+ }
+ if(k==='shop'){
+ const p=g.at!
+ title=p.en
+ content='<span class="t-title">Tk '+r.money+' · Hull '+Math.round(r.hull*100)+'%</span><p>'+r.food+' meals · '+r.wood+' wood · '+r.cans+' cans · '+r.unsold+' unsold postcards</p><div class="row wrap g8">'+
+ (p.sell.includes('f')||p.sell.includes('j')?btn('buy-food','Food · '+SHOP.food)+btn('buy-wood','Wood · '+SHOP.wood):'')+
+ (/[jod]/.test(p.sell)?btn('buy-can','Can · '+SHOP.can):'')+
+ (p.sell.includes('i')&&!r.ice?btn('buy-ice','Ice · '+SHOP.ice):'')+
+ (p.sell.includes('r')&&r.hull<1?btn('buy-repair','Repair · '+SHOP.repair+' / 10%'):'')+
+ (r.unsold&&/[jmf]/.test(p.sell)?btn('buy-sell','Sell cards · '+r.unsold*SHOP.card,'go'):'')+'</div>'
  }
  if(k==='fuel'){
  title=g.at?.en??'Fuel'
  const q=g.at?supply(g,g.at.id):null
  content='<div id="tank"></div>'+ (q?.litres?'<p>Hold to pour · Tk '+q.price+' per litre</p><div class="row g8">'+go('pump','Fill tank')+(g.freeCans?btn('canfill','Fill cans'):'')+'</div>':'<p>No '+g.fuel+' for sale here today.</p>')
- buttons=back+(r.reserve?.[g.fuel]?btn('use','Use can'):'')+(g.dry?btn('help','Wave for help'):'')
+ buttons=back+(g.at?.sell?btn('shop','Shop'):'')+(r.reserve?.[g.fuel]?btn('use','Use can'):'')+(g.dry?btn('help','Wave for help'):'')
  }
  if(k==='dawn'){
  title='The joma book'
