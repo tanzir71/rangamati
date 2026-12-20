@@ -1,1 +1,25 @@
-{"name":"rangamati","private":true,"type":"module","scripts":{"dev":"vite","build":"tsc --noEmit && vite build && node scripts/offline.mjs","preview":"vite preview"},"dependencies":{"three":"0.187.0"},"devDependencies":{"@types/three":"0.187.0","typescript":"~5.9.3","vite":"^7.3.0","prettier":"^3.6.2"}}
+{
+  "name": "rangamati",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
+    "preview": "vite preview",
+    "test": "tsx tests/missions.mjs && tsx --test tests/sim.mjs && tsx tests/routes.mjs",
+    "test:play": "node tests/play.mjs && node tests/reopen.mjs",
+    "test:stages": "tsx tests/stages.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "playwright": "^1.66.1",
+    "pngjs": "^7.0.0",
+    "prettier": "^3.6.2",
+    "tsx": "^4.23.16",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0"
+  }
+}

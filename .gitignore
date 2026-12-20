@@ -6,3 +6,5 @@ handover/tools/map/raw
 handover/tools/ui/render
 *.npz
 *.pkl
+
+.test-output/

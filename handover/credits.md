@@ -18,8 +18,6 @@ Show the first block on the credits screen. Keep the short line on the title scr
 
 The baked map is made from OpenStreetMap data, so anyone may ask for that data. `handover/tools/map` fetches the same extract again.
 
-Add here: each sound and its licence, and how the music was made.
-
 ## Audio
 
 The four original Web Audio arrangements use a synthesized flute lead, strings and hand drum. A full variation lasts 256 beats at 58–82 BPM. The shortest cycle is over three minutes. Suno had no credits available. Engine pulses, horn, frogs, owl, breaking boughs and distant herd calls are synthesized in this project.

@@ -1,23 +1,55 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Rangamati | CNG driving and boating game on Kaptai Lake</title>
-<meta name="description" content="Drive a CNG auto-rickshaw along Rangamati’s Link Road and steer a wooden boat across Kaptai Lake in Bangladesh. Play on a phone or computer in your browser.">
-<meta name="theme-color" content="#171A2B">
-<link rel="canonical" href="https://tanzir71.github.io/rangamati/">
-<link rel="icon" href="./img/v_cng.png">
-<meta property="og:title" content="Rangamati | Drive the Link Road and sail Kaptai Lake">
-<meta property="og:description" content="A browser game set in Bangladesh. Take a CNG to Berannye, then change to a boat for the crossing to Shuvolong.">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://tanzir71.github.io/rangamati/">
-<meta property="og:image" content="https://tanzir71.github.io/rangamati/img/bg_title.jpg">
-<meta property="og:image:alt" content="A wooden engine boat on Kaptai Lake in Rangamati">
-<meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Rangamati","alternateName":"রাঙ্গামাটি","url":"https://tanzir71.github.io/rangamati/","genre":"Driving simulation","gamePlatform":"Web browser","isAccessibleForFree":true,"author":{"@type":"Person","name":"Tanzir Rahman","url":"https://tanziro.com/"}}</script>
-</head><body style="margin:0;background:#171A2B;color:#EFECE1">
-<canvas id="world" aria-label="Rangamati and Kaptai Lake"></canvas>
-<main id="ui" class="t-body"><div id="loading"><h1 class="t-big">Rangamati</h1>Loading the Link Road and Kaptai Lake…<noscript>Please enable JavaScript to play.</noscript></div></main>
-<div class="rotate t-title">Turn your phone sideways to play</div>
-<a class="mark" href="https://tanziro.com" target="_blank" rel="noopener">tanziro.com</a>
-<script type="module" src="./src/main.ts"></script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Rangamati | CNG Driving and Boating Game on Kaptai Lake</title>
+    <meta
+      name="description"
+      content="Drive a CNG on the Link Road and pilot a boat on Kaptai Lake in Rangamati, Bangladesh. Carry passengers, fish by lamplight and camp by the shore in your browser."
+    />
+    <meta name="theme-color" content="#171A2B" />
+    <link rel="canonical" href="https://tanzir71.github.io/rangamati/" />
+    <link rel="icon" href="./img/v_cng.png" />
+    <meta property="og:title" content="Rangamati | Drive the Link Road and Explore Kaptai Lake" />
+    <meta
+      property="og:description"
+      content="Earn your daily hire by driving a CNG, ferrying passengers and guiding overnight trips on Kaptai Lake in Bangladesh."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://tanzir71.github.io/rangamati/" />
+    <meta property="og:image" content="https://tanzir71.github.io/rangamati/img/bg_title.jpg" />
+    <meta property="og:image:alt" content="A wooden engine boat on Kaptai Lake in Rangamati" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Rangamati",
+        "alternateName": "রাঙ্গামাটি",
+        "url": "https://tanzir71.github.io/rangamati/",
+        "description": "A free browser game about driving a CNG, carrying passengers by boat and fishing on Kaptai Lake in Bangladesh.",
+        "image": "https://tanzir71.github.io/rangamati/img/bg_title.jpg",
+        "genre": ["Driving simulation", "Boating simulation"],
+        "gamePlatform": "Web browser",
+        "isAccessibleForFree": true,
+        "author": { "@type": "Person", "name": "Tanzir Rahman", "url": "https://tanziro.com/" }
+      }
+    </script>
+  </head>
+  <body style="margin: 0; background: #171a2b; color: #efece1">
+    <canvas id="world" aria-label="Rangamati and Kaptai Lake"></canvas>
+    <main id="ui" class="t-body">
+      <div id="loading">
+        <h1 class="t-big">Rangamati</h1>
+        Loading the Link Road and Kaptai Lake…<noscript
+          >Drive a CNG auto-rickshaw in Rangamati, Bangladesh, and take visitors across Kaptai Lake by boat.
+          Please enable JavaScript to play.</noscript
+        >
+      </div>
+    </main>
+    <div class="rotate t-title">Turn your phone sideways to play</div>
+    <a class="mark" href="https://tanziro.com" target="_blank" rel="noopener">tanziro.com</a>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
