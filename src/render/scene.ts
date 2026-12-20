@@ -115,14 +115,14 @@ function lean(x:number,z:number,lv:number){
  }
  leanX+=(goalX-leanX)*.04;leanZ+=(goalZ-leanZ)*.04
 }
-export function draw(b:Body,t:number,lv:number,mood:keyof typeof MOOD='day',camp?:import('../sim/night').Camp,net=false){
+export function draw(b:Body,t:number,lv:number,mood:keyof typeof MOOD='day',camp?:import('../sim/night').Camp,net=false,sky="clear"){
  const {x,z,a}=b,car=b.ride==='cng',M=MOOD[mood]
  stream(x,z,lv,a)
  const view=camp?VIEW.campM:net?VIEW.netM:car?VIEW.roadM:b.cruise?VIEW.cruiseM:VIEW.boatM
  for(const o of Object.values(rides))o.visible=o===rides[b.ride]
  const ride=rides[b.ride]!
  U.uTime.value=t
- const amp=.06
+ const amp=sky==='squall'?1.1:sky==='rain'?.25:.06
  const y=car?project(x,z,lane).y+.04:heightAt(x,z,t,amp)*W.step(0,40,W.shore(x,z,lv))
  ride.position.set(x,y,z)
  ride.rotation.set(car?-Math.atan(lane.grade*Math.cos(a-lane.angle)):Math.sin(t)*.009,a,car?b.turn*b.v*.012:Math.cos(t)*.015,'YXZ')
@@ -136,11 +136,11 @@ export function draw(b:Body,t:number,lv:number,mood:keyof typeof MOOD='day',camp
  sun.target.position.set(X,0,Z)
  sun.position.set(X+M.dir[0]*160,M.dir[1]*160,Z+M.dir[2]*160)
  sun.color.set(M.sun);sun.intensity=M.sunI;hemi.color.set(M.sky);hemi.groundColor.set(M.ground);hemi.intensity=M.hemiI
- U.uFocus.value.set(cx,0,cz);U.uFogC.value.set(M.fog);U.uFog.value.set(view*.83,view*1.7);U.uTint.value.fromArray(M.tint)
+ U.uFocus.value.set(cx,0,cz);U.uFogC.value.set(M.fog);U.uFog.value.set(sky==='fog'?17:view*.83,sky==='fog'?34:view*1.7);U.uTint.value.fromArray(M.tint)
  U.uSL.value.set(x+Math.sin(a)*8,z+Math.cos(a)*8,0,b.light?1:0)
  for(const tile of tiles.values()){
  const u=tile.water.uniforms
- u.uSun.value.fromArray(M.dir).normalize();u.uSunC.value.copy(sun.color).multiplyScalar(M.sunI/2.7);u.uHemi.value.copy(hemi.color).multiplyScalar(M.hemiI/1.75)
+ u.uAmp.value=amp;u.uRain.value=sky==='rain'?1:0;u.uSun.value.fromArray(M.dir).normalize();u.uSunC.value.copy(sun.color).multiplyScalar(M.sunI/2.7);u.uHemi.value.copy(hemi.color).multiplyScalar(M.hemiI/1.75)
  }
  renderer.render(scene,cam)
 }

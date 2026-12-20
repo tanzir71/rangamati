@@ -6,7 +6,7 @@ import {route} from '../world/route'
 import type {Point} from '../world'
 export function chart(g:Game){
  const r=g.run,from=g.atlas.site(r.siteId),mode=g.by
- const list=g.atlas.reach(from.id,mode,r.level,60000).filter(q=>!q.to.far)
+ const list=g.atlas.reach(from.id,mode,r.level,60000).filter(q=>!q.to.far||q.m<8500||r.found?.includes(String(q.to.id))||q.to.id===g.stage?.site)
  const selected=list.find(q=>q.to.id===(g.destination??g.stage?.site))??list[0]
  const line=(m:number)=>(m*DRIVE.kmPerM).toFixed(1)+' km · '+(m*RIDE[g.b.ride].use/1000).toFixed(1)+' L'
  if(selected)g.follow(selected.to.id)
@@ -19,10 +19,15 @@ export function chart(g:Game){
  <div class="col g8 destinations"><div class="t-head">From ${from.en}</div><span class="lit">${r.fuel[g.fuel].toFixed(1)} L of ${g.fuel}</span>
  <div class="col g4 scroll">${list.map(({to,m})=>{
  const q=r.told.includes(to.id)?supply(g,to.id):null
- return `<button class="col p-${to===selected?.to?'lamp':'slot'}" data-do="to-${to.id}"><span class="t-title">${to.en}</span>${line(m)}${q?q.litres?' · Tk '+q.price+'/L':' · Dry':''}</button>`}).join('')}</div>
+ return `<button class="col p-${to===selected?.to?'lamp':'slot'}" data-do="to-${to.id}"><span class="t-title">${to.en}${to.far?' · River':''}</span>${line(m)}${q?q.litres?' · Tk '+q.price+'/L':' · Dry':''}</button>`}).join('')}</div>
  ${selected?button('follow','Follow · '+selected.to.en,'go'):''}${button('unroute','Clear route')}${button('escape','Back')}</div></div>`
  const box=v.querySelector('.mapbox')!,pos=g.path.at(-1)??[g.b.x,g.b.z]
- box.scrollLeft=pos[0]/5-box.clientWidth/2;box.scrollTop=pos[1]/5-box.clientHeight/2
+ if(selected?.to.far||from.far){
+ box.innerHTML='<canvas class="px" id="riverplot" width="300" height="300" style="width:600px;height:600px"></canvas>'
+ farChart(el('riverplot') as HTMLCanvasElement,g,20)
+ box.scrollLeft=300-box.clientWidth/2;box.scrollTop=300-box.clientHeight/2
+ }else{
+ box.scrollLeft=pos[0]/5-box.clientWidth/2;box.scrollTop=pos[1]/5-box.clientHeight/2}
  v.querySelector('.p-lamp')?.scrollIntoView({block:'nearest'})
 }
 export function trace(path:Point[]){
@@ -31,4 +36,18 @@ export function trace(path:Point[]){
 export function pathFor(g:Game,id:string|number){
  const p=g.atlas.site(id),target=g.by==='road'?p.stand:p.moor
  return target?route(g.b,target,g.level):[]
+}
+
+import {shore,type as terrain} from '../world'
+export function farChart(canvas:HTMLCanvasElement,g:Game,unit:number){
+ const ctx=canvas.getContext('2d')!,n=canvas.width
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+ const x=g.b.x+(i-n/2)*unit,z=g.b.z+(j-n/2)*unit
+ const s=shore(x,z,g.level)
+ ctx.fillStyle=s>0?(s<5&&g.run.aboard.guide?'#74B7D6':'#2B7386'):terrain(x,z)===1?'#5f7f5c':'#9aa873'
+ ctx.fillRect(i,j,1,1)
+ }
+ ctx.fillStyle='#F0B840'
+ for(const [x,z] of g.path)ctx.fillRect((x-g.b.x)/unit+n/2,(z-g.b.z)/unit+n/2,1,1)
+ ctx.fillStyle='#EFECE1';ctx.fillRect(n/2-1,n/2-1,3,3)
 }

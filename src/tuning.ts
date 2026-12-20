@@ -22,5 +22,6 @@ export const SAVE = { key: 'rangamati', everyS: 20, keepRuns: 50, version: 1 };
 
 export type Ride=keyof typeof RIDE
 export const DRIVE={hz:60,turnDegS:{cng:95,boat:70,tour:55,speed:95},riseS:{cng:1.6,boat:1.8,tour:2.4,speed:1.2},brakeMps2:6,wetBrakeMps2:3.5,cruiseS:1.5,clearM:120,stopM:24,stopMps:1.4,offRoadMps:4,edgeM:12,halfRoadM:4,shoreM:1,kmPerM:.005}
+export const WEATHER={herdS:72,warningS:20,reactS:3,floodPerS:.06,bailPerS:.09}
 export const NIGHT={atHour:18,lastHour:30,shoreM:38,castM:12,shoreCatchKg:1,supperS:30,fireH:3,releaseS:12}
 export const VIEW={tileM:160,roadM:38,boatM:58,cruiseM:80,campM:29,netM:36,facetM:2,nearM:36,midM:65,farM:115}

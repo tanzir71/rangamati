@@ -32,6 +32,7 @@ export function screen(g:Game){
  title='New run'
  content=`<div class="row g12"><img class="px" src="./img/big_cng.png" alt=""><img class="px" src="./img/big_engine_nouka.png" alt=""></div><p>Start at Asambosti with Tk 500. Earn Tk 700 by dawn for the owner’s daily hire, the joma. Three missed payments end the run.</p>
  <label class="row sp g8">Driver<select id="driver"><option value="driver">Tapan</option><option value="driver_woman">Mita</option></select></label>
+ <label class="row sp g8">Season<select id="season"><option value="22">November · High lake</option><option value="2">January · Winter</option><option value="9">April · Dry</option><option value="13">June · Monsoon</option></select></label>
  <label class="row sp g8">Run seed<input id="seed" spellcheck="false" maxlength="28" value="${safe(g.seed)}"></label>${current?'<p>Starting over replaces your saved run.</p>':''}`
  buttons=back+go('start','Start driving')
  }
@@ -39,7 +40,7 @@ export function screen(g:Game){
  title='Paused'
  content=`<div class="row sp"><span>Day ${g.day} · ${safe(r.seed)}</span><span>Tk ${r.money} · Joma ${joma(r)}</span></div>${rule}
  <p>W S · Drive or reverse &nbsp; A D · Steer &nbsp; Space · Brake<br>Shift · Cruise &nbsp; E · Stop and trade &nbsp; O · Engine &nbsp; L · Lamp</p>
- <div class="row wrap g8">${btn('past','Past runs')}${btn('album','Postcards')}${btn('about','About the lake')}${btn('title','Title screen')}${r.job?btn('cancel','Leave job'):''}</div><span class="mutp">${g.error||'Saved in this browser'}</span>`
+ <div class="row wrap g8">${btn('past','Past runs')}${btn('album','Postcards')}${btn('about','About the lake')}${btn('forest',g.settings.forest?'Heard, not met':'Herd crossings')}${btn('title','Title screen')}${r.job?btn('cancel','Leave job'):''}</div><span class="mutp">${g.error||'Saved in this browser'}</span>`
  buttons=go('continue','Resume')
  }
  if(k==='past'){
@@ -71,6 +72,9 @@ export function screen(g:Game){
  (p.sell.includes('i')&&!r.ice?btn('buy-ice','Ice · '+SHOP.ice):'')+
  (p.sell.includes('r')&&r.hull<1?btn('buy-repair','Repair · '+SHOP.repair+' / 10%'):'')+
  (r.unsold&&/[jmf]/.test(p.sell)?btn('buy-sell','Sell cards · '+r.unsold*SHOP.card,'go'):'')+'</div>'
+ }
+ if(k==='shop'&&['reserve_bazar','kaptai_jetty'].includes(g.at?.key??'')){
+ content+='<h3 class="t-title">Boatyard</h3><div class="row g8 wrap">'+btn('tour','Tour boat · Tk '+RIDE.tour.price)+btn('speed','Speedboat · Tk '+RIDE.speed.price)+'</div>'
  }
  if(k==='fuel'){
  title=g.at?.en??'Fuel'

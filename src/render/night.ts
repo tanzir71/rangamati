@@ -17,7 +17,7 @@ export function nightScene(g:Game){
  herd=model('elephant');herd.position.set(10,0,-8);herd.rotation.y=-1;group.add(herd)
  fire=model('campfire');const tent=model('tent');tent.position.set(-3,0,-2);group.add(fire,tent)
  }
- group.position.set(c.x,c.y,c.z);herd.visible=c.near&&c.fire<3&&!g.saves.settings().forest;fire.visible=c.fire>0
+ group.position.set(c.x,c.y,c.z);herd.visible=c.near&&c.fire<3&&!g.settings.forest;fire.visible=c.fire>0
  lamp.position.set(c.x,c.y+1,c.z)
  lamp.intensity=fire.visible?12+Math.sin(g.age*10):0
  }

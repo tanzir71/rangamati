@@ -46,3 +46,11 @@ Choices. A player arriving early can skip ahead to dusk. An unattended night giv
 
 Next. Year, weather, herd, endless routes and boat purchase.
  
+## 7. Follow seasonal rivers, weather and herd crossings
+
+Done. The 24-day year now changes the terrain at dawn, fog, rain, squalls, lamp fishing, fry work and seasonal sights. Four rivers continue from the seed, with persistent discovered stops and a local river chart. Upgrade boats at the two boatyards. Built and played the resumed autumn trip without console errors.
+
+Choices. Weather and local hazards use a short warning and a single encounter at a time. A hard stand-off prevents contact with the herd. Heard, not met is available from pause. Hazard reactions, the far chart, bridge submersion and falls are simplified. Route distances stay atlas-based. The world deliberately retains the supplied scale.
+
+Next. Audio, phone layouts, accessibility, credits, offline cache, share image and performance work.
+ 

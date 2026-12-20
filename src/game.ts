@@ -8,6 +8,9 @@ import {places,setSeed,type Place} from './world'
 import {position,dt,move,closest,type Body} from './sim/motion'
 import type {Run,By,Job,Atlas} from './jobs/types'
 import {nightTick,nightAction} from './sim/night'
+import {Conditions} from './sim/environment'
+import {weatherModels} from './render/weather'
+import {restorePlaces,extend,floatFree} from './world/extend'
 import {Traffic} from './sim/traffic'
 import {buildSites,townModels} from './render/sites'
 import type {Photo} from './ui/photo'
@@ -21,9 +24,12 @@ import {el} from './ui/hud'
 import {vehicle,load,resetMap} from './render/scene'
 import {crew} from './render/crew'
 
-const enabled=new Set(['fare','shared','ferry','cargo','clinic','tow','fuelrun','tour','haul','overnight'])
+const enabled=new Set(['fare','shared','ferry','cargo','clinic','tow','fuelrun','tour','haul','overnight','fry'])
 export class Game{
  saves=makeSaves()
+ settings=this.saves.settings()
+ conditions=new Conditions()
+ get capacity(){return RIDE[this.b.ride].tank}
  run:Run=newRun({seed:newSeed(),siteId:9})
  current=this.saves.loadRun()
  atlas:Atlas=makeAtlas({places},this.run.seed)
@@ -45,7 +51,7 @@ export class Game{
  photo?:Photo
  shutter=0
  shoot=false
- get sky(){return 'clear'}
+ get sky(){return this.conditions.sky}
  stroke=0
  side=''
  get fuel(){return RIDE[this.b.ride].fuel}
@@ -57,11 +63,11 @@ export class Game{
  get by():By{return this.b.ride==='cng'?'road':'water'}
  get at(){return Math.abs(this.b.v)<DRIVE.stopMps?closest(this.b):undefined}
  get stage(){return this.run.job?.stages[this.run.stage]}
- get mood(){const h=this.run.hour%24;return isNight(h)?'night':h<7?'dawn':h>=17?'dusk':'day'}
+ get mood(){if(this.sky==='squall'||this.sky==='rain')return 'storm';if(this.sky==='fog')return 'fogm';const h=this.run.hour%24;return isNight(h)?'night':h<7?'dawn':h>=17?'dusk':'day'}
  get inRing(){const s=this.stage,b=this.b;return s&&s.by===this.by&&Math.hypot(s.x-b.x,s.z-b.z)<=s.radiusM&&Math.abs(b.v)<DRIVE.stopMps}
  get stageTime(){const k=this.stage?.kind;return k==='board'?PACE.boardS:k==='load'?PACE.loadS:k==='view'?PACE.viewS:k==='release'?12:1}
  get afterDusk(){return this.run.hour>=18}
- get level(){return .9}
+ get level(){return this.run.level}
  get day(){return this.run.day-this.run.startDay+1}
  notice(text:string,seconds=3){this.msg=text;this.remain=seconds}
  show(page=''){
@@ -70,17 +76,17 @@ export class Game{
  }
  save(){
  if(!this.active||this.run.over)return
- this.lastSave=this.age;this.run.pose=this.b;this.run.safePose={...this.b}
+ this.lastSave=this.age;this.run.pose=this.b;this.run.unsafe=this.conditions.unsafe;if(!this.run.unsafe)this.run.safePose={...this.b}
  if(!this.saves.saveRun(this.run)||!this.saves.persistent)this.error='Storage unavailable. This run only lasts until you leave.'
  this.current=this.run
  }
- jump(b:Body){this.traffic.reset();this.b=b;Object.assign(this.prev,b);crew(this,true);this.follow(this.stage?.site)}
+ jump(b:Body){this.conditions.reset();this.traffic.reset();this.b=b;Object.assign(this.prev,b);crew(this,true);this.follow(this.stage?.site)}
  async start(r:Run){
- this.run=r;this.atlas=makeAtlas({places},r.seed);setSeed(r.seed)
- await Promise.all((townModels+' elephant campfire tent hill_jeep hill_bus dingi tour_boat driver_woman tourist tourist_2 student hill_man hill_woman net_man cargo_crate').split(' ').map(load))
- vehicle('cng',r.who);vehicle('boat',r.who)
+ this.run=r;this.atlas=makeAtlas({places:places.slice(0,46)},r.seed);setSeed(r.seed);restorePlaces(this)
+ await Promise.all((weatherModels+' '+townModels+' elephant campfire tent hill_jeep hill_bus dingi tour_boat driver_woman tourist tourist_2 student hill_man hill_woman net_man cargo_crate').split(' ').map(load))
+ vehicle('cng',r.who);vehicle(r.owns.water,r.who)
  resetMap(this.level);buildSites(this)
- this.jump(r.pose??position(this.atlas.site(r.siteId),'cng',this.level))
+ this.jump((r.unsafe?r.safePose:r.pose)??position(this.atlas.site(r.siteId),'cng',this.level))
  this.active=true;this.show();this.save()
  this.notice(r.job?'Trip resumed':'W S · Drive   A D · Steer   Space · Brake   Shift · Cruise',5)
  }
@@ -89,7 +95,7 @@ export class Game{
  this.offers=[]
  for(let i=0;i<12&&this.offers.length<3;i++){
  const list=offersFor(this.atlas,{...r,reroll:r.reroll+i*101})
- for(const j of list)if(enabled.has(j.type)&&this.offers.length<3&&!(j.type==='overnight'&&j.stages.find(s=>s.kind==='camp')?.site===r.lastCamp)&&!j.stages.some(s=>typeof s.site==='string'))this.offers.push(j)
+ for(const j of list)if(enabled.has(j.type)&&this.offers.length<3&&!(j.type==='overnight'&&j.stages.find(s=>s.kind==='camp')?.site===r.lastCamp))this.offers.push(j)
  }
  this.save();this.show('offers')
  }
@@ -116,7 +122,7 @@ export class Game{
  r.comfort=.35;r.guestMood=.35;r.nightReport='The guests missed camp. Return them to the jetty.'
  r.stage=r.job!.stages.length-1;this.follow(this.stage?.site)
  }
- act.dawn(r,false);r.bought={};r.told=[]
+ act.dawn(r,false);r.bought={};r.told=[];resetMap(this.level);buildSites(this);floatFree(this);this.follow(this.destination)
  if(r.over){this.active=false;this.current=null;this.saves.addRun(summary(r,Date.now()));this.saves.clearRun();this.show('end')}
  else{this.save();this.show('dawn')}
  }
@@ -127,14 +133,16 @@ export class Game{
  const {b,run:r}=this;Object.assign(this.prev,b)
  if(nightTick(this))return
  const manual=this.dry?(this.by==='road'?input.gas*HELP.pushMps:Math.max(0,this.stroke-this.age)*HELP.paddleMps):0
- const traffic=this.traffic.update(this)
+ extend(this)
+ const speed=this.conditions.update(this,input.brake)
+ const traffic=this.traffic.update(this)*speed*(r.hull<.3&&this.by==='water'?.66:1)
  const quiet=closest(b)?.spot==='quiet'
  if(quiet){b.engine=false;b.light=false}
- if(!r.camp&&!r.cast&&!r.gatherS)move(b,input,this.level,this.dry?0:traffic,quiet?input.gas*HELP.pushMps:manual);input.boost=false
+ if(!r.camp&&!r.cast&&!r.gatherS)move(b,input,this.level,this.dry?0:traffic,quiet?input.gas*HELP.pushMps:manual,this.sky==='rain',this.conditions.blocked);input.boost=false
  burn(this,b.dist-this.prev.dist)
  if(r.job){
  const brake=Math.max(0,Math.abs(this.prev.v)-Math.abs(b.v))/dt/9.81
- r.comfort=ride(r.comfort,dt,{brake,turn:Math.abs(b.turn*b.v)/9.81,load:r.job.type==='clinic'?1.6:1})
+ r.comfort=ride(r.comfort,dt,{brake,turn:Math.abs(b.turn*b.v)/9.81,load:r.job.type==='clinic'?1.6:r.job.twists.includes('carsick')?1.35:b.ride==='tour'?.8:1})
  const s=this.stage!
  if(s.kind==='swap'&&this.inRing)this.advance()
  else if(!['fish','camp','swap'].includes(s.kind)&&this.inRing&&(!(s.kind==='view'||s.kind==='release')||!b.engine)){
@@ -165,6 +173,15 @@ export class Game{
  const {run:r,b,page}=this,p=this.at
  if(nightAction(this,k))return
  if(page){
+ if(k==='forest'){this.settings.forest=!this.settings.forest;this.saves.saveSettings({...this.saves.settings(),...this.settings});if(this.settings.forest&&this.conditions.hazard?.kind==='elephants')this.conditions.hazard=undefined;this.show(page);return}
+ if(k==='tour'||k==='speed'){
+ if(act.upgrade(r,'water',k)){
+ vehicle(k,r.who);r.parked.water=r.siteId
+ if(this.by==='water'&&p)this.jump(position(p,k,this.level))
+ this.save();this.show()
+ }else{this.show();this.notice('Check your balance or current boat')}
+ return
+ }
  if(['shop','about','album'].includes(k)){this.from=page;this.show(k);return}
  if(k.startsWith('buy-')){
  const key=k.slice(4)
@@ -175,7 +192,7 @@ export class Game{
  }
  if(k==='m'&&page==='chart'||k==='follow'){this.show();return}
  if(k==='unroute'){this.follow(this.stage?.site);this.show();return}
- if(k.startsWith('to-')){this.destination=+k.slice(3);this.show('chart');return}
+ if(k.startsWith('to-')){this.destination=k.includes(':')?k.slice(3):+k.slice(3);this.show('chart');return}
  if(k==='fuel'){this.show('fuel');return}
  if(k==='use'){refill(this);this.show();return}
  if(k==='help'){help(this);if(this.page==='fuel')this.show();return}
@@ -186,7 +203,7 @@ export class Game{
  if(k==='continue')this.show()
  if(k==='start'){
  const seed=(el('seed') as HTMLInputElement).value.trim().replace(/[^a-z0-9_-]/gi,'').slice(0,28)||this.seed
- void this.start(newRun({seed,siteId:9,who:(el('driver') as HTMLSelectElement).value}))
+ void this.start(newRun({seed,day:+(el('season') as HTMLSelectElement).value,siteId:9,who:(el('driver') as HTMLSelectElement).value}))
  }
  if(k==='share')this.show('share')
  if(k==='copy')navigator.clipboard.writeText('Rangamati · Tk '+r.earned+' in '+(this.day-1)+' days · '+r.seed+' https://tanzir71.github.io/rangamati/').then(()=>el('copy').textContent='Copied').catch(()=>el('copy').textContent='Select the score to copy it')
@@ -215,7 +232,8 @@ export class Game{
  if(k==='shift')input.boost=true
  if(k==='q'&&b.grounded){b.grounded=false;b.v=-1}
  if(k==='o'&&p?.spot!=='quiet'){b.engine=!b.engine;this.notice(b.engine?'Engine on':'Engine off')}
- if(k==='l')b.light=!b.light
- if(k==='g'&&p?.spot!=='quiet')r.comfort=ride(r.comfort,dt,{honk:1})
+ if(k==='bail')this.conditions.bail=this.age+2
+ if(k==='l'&&this.conditions.hazard?.kind!=='elephants')b.light=!b.light
+ if(k==='g'&&this.conditions.hazard?.kind!=='elephants'&&p?.spot!=='quiet')r.comfort=ride(r.comfort,dt,{honk:1})
  }
 }

@@ -6,7 +6,7 @@ export type Point=[number,number]
 export type Id=number|string
 export interface Place {id:Id;key?:string;en:string;bn:string;kind:string;spot:string;sell:string;moor?:Point;stand?:Point;land?:Point;far?:boolean;gate?:string;step?:number}
 export interface Road {a:number;b:number;name:string;m:number;pts:[number,number,number][]}
-export let roads:{roads:Road[];bridges:Road[];nodes:Point[]},places:Place[],gates:{key:string;x:number;z:number;en:string;bn:string}[];
+export let roads:{roads:Road[];bridges:Road[];nodes:Point[]},places:Place[],gates:{key:string;side:string;x:number;z:number;en:string;bn:string}[];
 async function pixels(url:string) { const im=await createImageBitmap(await (await fetch(url)).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'}); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' })!; x.drawImage(im, 0, 0); im.close(); return x.getImageData(0, 0, c.width,c.height).data; }
 export async function loadWorld(base:string) { [water, ground] = await Promise.all([pixels(base + 'water.png'), pixels(base + 'ground.png')]); roads = await (await fetch(base + 'roads.json')).json(); const p = await (await fetch(base + 'places.json')).json(); places = p.places; gates = p.gates; }
 const bil = (a:Uint8ClampedArray,ch:number,x:number,z:number) => { const u = Math.min(CW - 1.001, Math.max(0, x / CELL - .5)), v = Math.min(CH - 1.001, Math.max(0, z / CELL - .5)), i = u | 0, j = v | 0, f = u - i, g = v - j, o = (j * CW + i) * 4 + ch, d = CW * 4; return (a[o] * (1 - f) + a[o + 4] * f) * (1 - g) + (a[o + d] * (1 - f) + a[o + d + 4] * f) * g; };
