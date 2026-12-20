@@ -2,7 +2,7 @@ import {button as btn,el} from './hud'
 import {bangla,icon,weave} from './pixel.js'
 import {logo,marks,rule} from './parts.js'
 import {GAME} from './game.js'
-import {offerText} from './text.en'
+import {TWIST,offerText} from './text.en'
 import type {Game} from '../game'
 import {supply,pour} from '../sim/fuel'
 import {findCamp} from '../sim/night'
@@ -51,7 +51,7 @@ export function screen(g:Game){
  if(k==='offers'){
  title=g.atlas.site(r.siteId).en
  content=g.offers.map((j,i)=>{const t=offerText(j)
- return `<button class="offer p-${i?'line':'pick'} row g12" data-do="${i+1}"><img class="px" alt="${j.by}" src="./img/${j.by==='road'?'v_cng':'v_engine_nouka'}.png"><span class="col g4"><span class="t-title">${t.title}</span><span class="mutp">${t.line} · ${['Calm','Fair','Bold'][i]}${j.timeLimitS?' · '+j.timeLimitS+' s':''}</span><span class="row g4">${icon('coins')} Tk ${j.pay}</span></span><span class="t-head lakec">${i+1}</span></button>`}).join('')
+ return `<button class="offer p-${i?'line':'pick'} row g12" data-do="${i+1}"><img class="px" alt="${j.by}" src="./img/${j.by==='road'?'v_cng':'v_engine_nouka'}.png"><span class="col g4"><span class="t-title">${t.title}</span><span class="mutp">${t.line} · ${['Calm','Fair','Bold'][i]}${j.twists.length?' · '+j.twists.map(t=>TWIST[t]).join(', '):''}${j.timeLimitS?' · '+j.timeLimitS+' s':''}</span><span class="row g4">${icon('coins')} Tk ${j.pay}</span></span><span class="t-head lakec">${i+1}</span></button>`}).join('')
  const p=g.at,other=g.by==='road'?'water':'road'
  const cost=r.parked[other]===r.siteId?0:60+Math.round(((other==='road'?g.atlas.byRoad(r.parked.road,r.siteId):g.atlas.byWater(r.parked.water,r.siteId,r.level))??0)/250)*10
  buttons=back+(p?.sell?btn('shop','Shop'):'')+btn('fuel','Fuel')+btn('r','R · Ask · 10 min')+(p?.stand&&p.moor?go('swap',(g.by==='road'?'Boat':'CNG')+(cost?' · Tk '+cost:'')):'')

@@ -1,3 +1,4 @@
+import {hash} from '../jobs/rng'
 import {judge,night,fireHours} from '../jobs/camp'
 import {newCast,lift,step} from '../jobs/fishing'
 import {season,moon,until,level} from '../jobs/calendar'
@@ -15,10 +16,15 @@ export function findCamp(g:Game){
  const shoreM=-shore(x,z,lv)
  if(shoreM<2||road(x,z)<7)continue
  const y=land(x,z,lv),slope=Math.max(Math.abs(land(x+3,z,lv)-land(x-3,z,lv)),Math.abs(land(x,z+3,lv)-land(x,z-3,lv)))
- const near=r.job?.twists.includes('elephants')??false
+ const near=(r.job?.twists.includes('elephants')||r.job?.type==='overnight'&&hash(r.job.id+':camp')%4===0)??false
  const q=judge({slope,shoreM,wind:g.sky==='squall'?1:0,trees:type(x,z)===1?1:.2,elephants:near,rising:Math.max(0,level(r.day+1)-lv)})
+ if(g.stage?.kind==='camp'&&g.inRing&&g.atlas.site(g.stage.site).camp&&q.why==='far')q.quality=.9
  if(!best||q.quality>best.quality)best={x,y,z,...q,near,bundles:0,fire:0,food:0,guests:r.aboard.people+Number(r.aboard.guide)}
  if(q.quality===1)return best
+ }
+ if(!best&&g.stage?.kind==='camp'&&g.inRing){
+ const [x,z]=g.atlas.site(g.stage.site).land
+ best={x,z,y:Math.max(0,land(x,z,lv)),quality:.9,why:'Sheltered',near:false,bundles:0,food:0,fire:0,guests:r.aboard.people}
  }
  return best
 }
@@ -35,11 +41,13 @@ function pitch(g:Game){
 }
 function rest(g:Game){
  const r=g.run,c=r.camp!
+ if(c.near&&c.fire>=3)c.quality=Math.min(1,c.quality+.5)
  const result=night(c)
+ if(r.job?.type==='overnight')r.guestMood=result.guestMood
  r.rest=result.rest;r.comfort=result.guestMood
  r.nightReport=result.woke?'The party woke up '+result.woke+'.':'Everyone slept well.'
  delete r.camp
- if(g.stage?.kind==='camp'&&g.inRing)g.advance()
+ if(g.stage?.kind==='camp'&&g.inRing){r.lastCamp=g.stage.site;g.advance()}
  else r.stats.nights++
  g.b.engine=true
  g.pass(until(r.hour,6)+.01);g.save()
@@ -60,7 +68,10 @@ function landFish(g:Game,kg:number,rui=0){
  const forJob=Math.min(kg,g.stage.p.kg-(r.jobKg??0))
  r.jobKg=(r.jobKg??0)+forJob
  kg-=forJob
- if(r.jobKg!>=g.stage.p.kg)g.advance()
+ if((r.jobKg??0)>=g.stage.p.kg){
+ if(r.job?.type==='overnight'){r.food+=Math.ceil((r.aboard.people+1)/2);g.notice('Supper for the camp')}
+ g.advance()
+ }
  }
  r.fish+=kg;r.rui+=rui
  if(r.aboard.fisher)r.catchShare=.5
@@ -84,6 +95,7 @@ export function nightAction(g:Game,k:string){
  if(g.page&&k==='fish-sale'&&g.at?.sell.includes('m')){
  const tk=act.sellFish(r,r.catchShare??1);r.catchShare=1;g.show();g.notice('Catch sold · Tk '+tk);g.save();return true}
  if(g.page)return false
+ if(k==='wait-dusk'&&g.inRing&&!g.afterDusk){g.pass(until(r.hour,18)+.01);return true}
  if(r.cast){
  if(k===' '||k==='lift'){haul(g);return true}
  if(k==='leave'){delete r.cast;g.b.engine=true;return true}
@@ -91,7 +103,7 @@ export function nightAction(g:Game,k:string){
  }
  if(c){
  if(k==='e'){addWood(g);return true}
- if(k==='z'){rest(g);return true}
+ if(k==='z'){if(c.near&&c.fire<3&&r.wood){g.notice('Boughs nearby · Feed the fire first');return true}rest(g);return true}
  if(k==='meal'&&r.food){r.food--;c.food++;g.save();return true}
  if(k==='f'&&!season(r.day).ban&&r.hour<29){
  landFish(g,NIGHT.shoreCatchKg);g.pass(NIGHT.supperS);g.notice('Caught 1 kg from shore');return true}
@@ -118,7 +130,7 @@ export function nightTick(g:Game){
  c.fire=Math.max(0,c.fire-dt/(r.hour>=19?30:60))
  if(r.hour>29.99){rest(g);return true}
  }
- if(r.hour>29.99&&g.stage?.kind==='fish'){delete r.cast;g.advance()}
+ if(r.hour>29.95&&g.stage?.kind==='fish'){delete r.cast;g.advance()}
  if(r.hour>29.99&&r.cast){delete r.cast;g.b.engine=true}
  return false
 }

@@ -21,7 +21,7 @@ import {el} from './ui/hud'
 import {vehicle,load,resetMap} from './render/scene'
 import {crew} from './render/crew'
 
-const enabled=new Set(['fare','shared','ferry','cargo','clinic','tow','fuelrun','tour','haul'])
+const enabled=new Set(['fare','shared','ferry','cargo','clinic','tow','fuelrun','tour','haul','overnight'])
 export class Game{
  saves=makeSaves()
  run:Run=newRun({seed:newSeed(),siteId:9})
@@ -77,7 +77,7 @@ export class Game{
  jump(b:Body){this.traffic.reset();this.b=b;Object.assign(this.prev,b);crew(this,true);this.follow(this.stage?.site)}
  async start(r:Run){
  this.run=r;this.atlas=makeAtlas({places},r.seed);setSeed(r.seed)
- await Promise.all((townModels+' campfire tent hill_jeep hill_bus dingi tour_boat driver_woman tourist tourist_2 student hill_man hill_woman net_man cargo_crate').split(' ').map(load))
+ await Promise.all((townModels+' elephant campfire tent hill_jeep hill_bus dingi tour_boat driver_woman tourist tourist_2 student hill_man hill_woman net_man cargo_crate').split(' ').map(load))
  vehicle('cng',r.who);vehicle('boat',r.who)
  resetMap(this.level);buildSites(this)
  this.jump(r.pose??position(this.atlas.site(r.siteId),'cng',this.level))
@@ -89,13 +89,13 @@ export class Game{
  this.offers=[]
  for(let i=0;i<12&&this.offers.length<3;i++){
  const list=offersFor(this.atlas,{...r,reroll:r.reroll+i*101})
- for(const j of list)if(enabled.has(j.type)&&this.offers.length<3&&!j.stages.some(s=>typeof s.site==='string'))this.offers.push(j)
+ for(const j of list)if(enabled.has(j.type)&&this.offers.length<3&&!(j.type==='overnight'&&j.stages.find(s=>s.kind==='camp')?.site===r.lastCamp)&&!j.stages.some(s=>typeof s.site==='string'))this.offers.push(j)
  }
  this.save();this.show('offers')
  }
  take(j:Job){
  const r=this.run,by=j.stages[0].by
- act.take(r,j);r.jobKg=0
+ act.take(r,j);r.jobKg=0;r.guestMood=undefined;r.nightReport=undefined
  this.jump(position(this.atlas.site(r.siteId),r.owns[by],this.level))
  this.show();this.save()
  }
@@ -103,6 +103,7 @@ export class Game{
  const r=this.run,s=this.stage!
  r.waitS=0;r.siteId=s.site;r.parked[this.by]=s.site
  if(act.stageDone(r)==='done'){
+ if(r.job?.type==='overnight'&&r.guestMood!=null)r.comfort=Math.min(r.guestMood,r.comfort)
  const result=act.complete(r,s.site)
  this.notice('Tk '+result.pay+(result.late?' · Late':' + Tk '+result.tip+' tip'),5)
  }else this.notice(s.kind==='board'?'All aboard':'Ready to go')
@@ -111,6 +112,10 @@ export class Game{
  pass(seconds:number){
  const r=this.run
  if(act.pass(r,seconds)){
+ if(this.stage?.kind==='camp'){
+ r.comfort=.35;r.guestMood=.35;r.nightReport='The guests missed camp. Return them to the jetty.'
+ r.stage=r.job!.stages.length-1;this.follow(this.stage?.site)
+ }
  act.dawn(r,false);r.bought={};r.told=[]
  if(r.over){this.active=false;this.current=null;this.saves.addRun(summary(r,Date.now()));this.saves.clearRun();this.show('end')}
  else{this.save();this.show('dawn')}
@@ -131,7 +136,8 @@ export class Game{
  const brake=Math.max(0,Math.abs(this.prev.v)-Math.abs(b.v))/dt/9.81
  r.comfort=ride(r.comfort,dt,{brake,turn:Math.abs(b.turn*b.v)/9.81,load:r.job.type==='clinic'?1.6:1})
  const s=this.stage!
- if(!['fish','camp','swap'].includes(s.kind)&&this.inRing&&(!(s.kind==='view'||s.kind==='release')||!b.engine)){
+ if(s.kind==='swap'&&this.inRing)this.advance()
+ else if(!['fish','camp','swap'].includes(s.kind)&&this.inRing&&(!(s.kind==='view'||s.kind==='release')||!b.engine)){
  r.waitS=(r.waitS??0)+dt
  if(r.waitS>=this.stageTime)this.advance()
  }else r.waitS=0
@@ -199,6 +205,8 @@ export class Game{
  if(k==='escape'){this.save();this.show('pause')}
  if(k==='m')this.show('chart')
  if(k==='c'&&b.engine)this.notice('Stop and switch off the engine with O')
+ if(k==='e'&&p&&this.stage?.kind==='swap'&&this.stage.site===p.id){
+ this.switchAt(p);if(this.inRing)this.advance();return}
  if(k==='e'&&p){if(!r.job)this.book(p);else this.show('fuel')}
  if(k==='h')help(this)
  if(k==='use')refill(this)

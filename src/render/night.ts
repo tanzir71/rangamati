@@ -7,16 +7,17 @@ const shoal=new T.InstancedMesh(new T.ConeGeometry(.13,.62,4).rotateX(Math.PI/2)
 const dummy=new T.Object3D()
 const ring=new T.Mesh(new T.RingGeometry(5.9,6,60).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#f4f7f2'}))
 scene.add(group,lamp,shoal,ring)
-let fire:T.Group
+let fire:T.Group,herd:T.Group
 export function nightScene(g:Game){
  const {camp:c,cast}=g.run,b=g.b
  group.visible=!!c;shoal.visible=ring.visible=!!cast
  lamp.intensity=0
  if(c){
  if(!group.children.length){
+ herd=model('elephant');herd.position.set(10,0,-8);herd.rotation.y=-1;group.add(herd)
  fire=model('campfire');const tent=model('tent');tent.position.set(-3,0,-2);group.add(fire,tent)
  }
- group.position.set(c.x,c.y,c.z);fire.visible=c.fire>0
+ group.position.set(c.x,c.y,c.z);herd.visible=c.near&&c.fire<3&&!g.saves.settings().forest;fire.visible=c.fire>0
  lamp.position.set(c.x,c.y+1,c.z)
  lamp.intensity=fire.visible?12+Math.sin(g.age*10):0
  }

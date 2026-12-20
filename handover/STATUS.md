@@ -38,3 +38,11 @@ Choices. Propose the best nearby spot when the player stops. Move to another ban
 
 Next. Overnight trips and guests.
  
+## 6. Take visitors on overnight trips across the lake
+
+Done. Overnight offers, road pickup, jetty swap, guides, supper, camp, guest mood, sunrise and return. The last campsite is excluded on the next trip. Guests remember the night through their tip. Build and basic play were clean.
+
+Choices. A player arriving early can skip ahead to dusk. An unattended night gives guests a poor rest and starts the return leg. The camp herd stays at a distance and clears when the fire is tended. The broader route hazards follow in milestone 7.
+
+Next. Year, weather, herd, endless routes and boat purchase.
+ 
