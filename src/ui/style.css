@@ -49,3 +49,11 @@ input,select{background:var(--ink);color:var(--paper);border:none;padding:8px;fo
 #notice{left:50%;transform:translateX(-50%);bottom:24%;text-align:center}
 @media(max-height:540px),(max-width:610px){.side{padding:16px 24px 32px 46px;gap:12px;width:min(358px,100vw);overflow-y:auto;justify-content:flex-start}.titlelist{gap:0}.titlelist button{height:38px}.sheet{padding:6px 10px 10px;gap:6px}.offer{padding:0 4px}.offer .col{gap:0}.buttons{justify-content:center}#notice{bottom:34%}}
 
+
+#mini{cursor:pointer}.trace{top:0;left:0;pointer-events:none}.chart{width:min(940px,96vw);height:min(680px,calc(100dvh - 70px));padding:6px}
+.mapbox,.scroll{overflow:auto;touch-action:pan-x pan-y;min-height:0;flex:1}.scroll button{padding:4px;text-align:left}.mapbox,.destinations{height:100%}
+.plot{position:relative;width:1536px;height:2304px}.dot{position:absolute;min-width:16px;min-height:16px;background:var(--ink);color:var(--paper);border:2px solid var(--paper);transform:translate(-50%,-50%)}
+.chosen{background:var(--lamp);color:var(--ink)}.here{background:var(--go);pointer-events:none}
+.destinations{width:clamp(196px,37vw,292px)}.destinations .btn{white-space:normal;height:auto;min-height:40px}
+@media(max-width:600px){.chart{flex-direction:column}.destinations{width:100%;height:55%}.mapbox{width:100%}}
+

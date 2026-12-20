@@ -4,6 +4,8 @@ import {logo,marks,rule} from './parts.js'
 import {GAME} from './game.js'
 import {offerText} from './text.en'
 import type {Game} from '../game'
+import {supply,pour} from '../sim/fuel'
+import {RIDE} from '../tuning'
 import {joma} from '../jobs/run'
 export const safe=(t:unknown)=>String(t).replace(/[&<>"']/g,'')
 export function download(name:string,file:Blob){
@@ -47,7 +49,13 @@ export function screen(g:Game){
  return `<button class="offer p-${i?'line':'pick'} row g12" data-do="${i+1}"><img class="px" alt="${j.by}" src="./img/${j.by==='road'?'v_cng':'v_engine_nouka'}.png"><span class="col g4"><span class="t-title">${t.title}</span><span class="mutp">${t.line} · ${['Calm','Fair','Bold'][i]}${j.timeLimitS?' · '+j.timeLimitS+' s':''}</span><span class="row g4">${icon('coins')} Tk ${j.pay}</span></span><span class="t-head lakec">${i+1}</span></button>`}).join('')
  const p=g.at,other=g.by==='road'?'water':'road'
  const cost=r.parked[other]===r.siteId?0:60+Math.round(((other==='road'?g.atlas.byRoad(r.parked.road,r.siteId):g.atlas.byWater(r.parked.water,r.siteId,r.level))??0)/250)*10
- buttons=back+btn('r','R · Ask · 10 min')+(p?.stand&&p.moor?go('swap',(g.by==='road'?'Boat':'CNG')+(cost?' · Tk '+cost:'')):'')
+ buttons=back+btn('fuel','Fuel')+btn('r','R · Ask · 10 min')+(p?.stand&&p.moor?go('swap',(g.by==='road'?'Boat':'CNG')+(cost?' · Tk '+cost:'')):'')
+ }
+ if(k==='fuel'){
+ title=g.at?.en??'Fuel'
+ const q=g.at?supply(g,g.at.id):null
+ content='<div id="tank"></div>'+ (q?.litres?'<p>Hold to pour · Tk '+q.price+' per litre</p><div class="row g8">'+go('pump','Fill tank')+(g.freeCans?btn('canfill','Fill cans'):'')+'</div>':'<p>No '+g.fuel+' for sale here today.</p>')
+ buttons=back+(r.reserve?.[g.fuel]?btn('use','Use can'):'')+(g.dry?btn('help','Wave for help'):'')
  }
  if(k==='dawn'){
  title='The joma book'
@@ -61,6 +69,19 @@ export function screen(g:Game){
  buttons=k==='end'?btn('title','Title')+btn('share','Share')+btn('export','Export')+go('new','Try again'):back+go('copy','Copy score')
  }
  menu.innerHTML=`<div class="p-paper col g12 sheet">${['dawn','end','share'].includes(k)?'<div class="edge">'+weave(600)+'</div>':''}<div class="row sp g12"><h2 class="t-head">${title}</h2>${k==='offers'?'<span>Tk '+r.money+'</span>':''}</div>${content}<div class="row g8 wrap buttons">${buttons}</div></div>`
+ if(k==='fuel'){
+ const refresh=()=>{const q=g.at?supply(g,g.at.id):null;el('tank').innerHTML='<span class="t-title">Tk '+r.money+' · '+g.fuel+'</span><p>Tank '+r.fuel[g.fuel].toFixed(2)+' / '+RIDE[g.b.ride].tank+' L · Cans '+(r.reserve?.[g.fuel]??0).toFixed(1)+' L</p>'+(q?'Stock '+q.litres.toFixed(1)+' L':'')}
+ refresh()
+ for(const name of ['pump','canfill']){
+ const node=menu.querySelector<HTMLButtonElement>('[data-do="'+name+'"]')
+ if(!node)continue
+ let id=0
+ node.onpointerdown=e=>{node.setPointerCapture(e.pointerId)
+ const fill=()=>{if(g.page!=='fuel'){clearInterval(id);return}pour(g,name==='canfill');refresh()}
+ fill();id=window.setInterval(fill,300)}
+ node.onlostpointercapture=()=>clearInterval(id)
+ }
+ }
  if(k==='past')(el('file') as HTMLInputElement).onchange=async e=>{
  const f=(e.target as HTMLInputElement).files?.[0];if(!f)return
  try{const a=g.saves.importAll(await f.text());el('report').textContent=a.ok?a.added+' scores added':'Cannot read this file'}catch{el('report').textContent='Cannot read this file'}}

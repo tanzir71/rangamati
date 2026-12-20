@@ -14,3 +14,11 @@ Choices. E opens a stop with the vehicle change and jobs together. Stages count 
 
 Next. Fuel and the route chart.
  
+## 3. Track fuel, plan routes and help stranded boats
+
+Done. Stock, hints from passengers, hold to pour, fuel cans, pushing, alternating strokes, paid assistance, the M chart with atlas distances and route lines. Fuel deliveries, tows and clinic rides enabled. Build and play check resumed a ferry with its riders, cash and diesel intact.
+
+Choices. The line uses a local path search, while the distance label is the whole trip from the last stop. Debits are batched to avoid losing small amounts to rounding. A tow uses the last stop as its starting area. The shop will sell empty cans in milestone 4. A search currently ends near the assigned mooring.
+
+Next. Places, tours, encounters, stores, photos and local history.
+ 

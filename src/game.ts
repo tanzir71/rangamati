@@ -8,13 +8,16 @@ import {places,setSeed,type Place} from './world'
 import {position,dt,move,closest,type Body} from './sim/motion'
 import type {Run,By,Job,Atlas} from './jobs/types'
 import {input,resetInput} from './input'
-import {DRIVE,HELP,PACE,SAVE} from './tuning'
+import {burn,help,pour,refill} from './sim/fuel'
+import {pathFor,chart} from './ui/chart'
+import type {Id,Point} from './world'
+import {RIDE,DRIVE,HELP,PACE,SAVE} from './tuning'
 import {screen,download} from './ui/screens'
 import {el} from './ui/hud'
 import {vehicle,load,resetMap} from './render/scene'
 import {crew} from './render/crew'
 
-const enabled=new Set(['fare','shared','ferry','cargo'])
+const enabled=new Set(['fare','shared','ferry','cargo','clinic','tow','fuelrun'])
 export class Game{
  saves=makeSaves()
  run:Run=newRun({seed:newSeed(),siteId:9})
@@ -32,6 +35,16 @@ export class Game{
  error=''
  active=false
  seed=newSeed()
+ destination?:Id
+ path:Point[]=[]
+ stroke=0
+ side=''
+ get fuel(){return RIDE[this.b.ride].fuel}
+ get dry(){return this.run.fuel[this.fuel]<=0}
+ get freeCans(){return Math.max(0,Math.min(this.run.cans,4-this.run.aboard.people-Math.ceil((this.run.job?.kg??0)/100)))}
+ follow(id?:Id){
+ this.destination=id;this.path=id!=null?pathFor(this,id):[]
+ }
  get by():By{return this.b.ride==='cng'?'road':'water'}
  get at(){return Math.abs(this.b.v)<DRIVE.stopMps?closest(this.b):undefined}
  get stage(){return this.run.job?.stages[this.run.stage]}
@@ -43,7 +56,7 @@ export class Game{
  notice(text:string,seconds=3){this.msg=text;this.remain=seconds}
  show(page=''){
  this.page=page;resetInput();el('hud').hidden=!!page;el('menu').hidden=!page
- if(page)screen(this)
+ if(page==='chart')chart(this);else if(page)screen(this)
  }
  save(){
  if(!this.active||this.run.over)return
@@ -51,7 +64,7 @@ export class Game{
  if(!this.saves.saveRun(this.run)||!this.saves.persistent)this.error='Storage unavailable. This run only lasts until you leave.'
  this.current=this.run
  }
- jump(b:Body){this.b=b;Object.assign(this.prev,b);crew(this,true)}
+ jump(b:Body){this.b=b;Object.assign(this.prev,b);crew(this,true);this.follow(this.stage?.site)}
  async start(r:Run){
  this.run=r;this.atlas=makeAtlas({places},r.seed);setSeed(r.seed)
  await Promise.all('driver_woman tourist tourist_2 student hill_man hill_woman net_man cargo_crate'.split(' ').map(load))
@@ -83,12 +96,12 @@ export class Game{
  const result=act.complete(r,s.site)
  this.notice('Tk '+result.pay+(result.late?' · Late':' + Tk '+result.tip+' tip'),5)
  }else this.notice(s.kind==='board'?'All aboard':'Ready to go')
- this.save()
+ this.follow(this.stage?.site);this.save()
  }
  pass(seconds:number){
  const r=this.run
  if(act.pass(r,seconds)){
- act.dawn(r,false)
+ act.dawn(r,false);r.bought={};r.told=[]
  if(r.over){this.active=false;this.current=null;this.saves.addRun(summary(r,Date.now()));this.saves.clearRun();this.show('end')}
  else{this.save();this.show('dawn')}
  }
@@ -97,8 +110,9 @@ export class Game{
  if(this.page)return
  this.age+=dt;this.remain-=dt
  const {b,run:r}=this;Object.assign(this.prev,b)
- move(b,input,this.level);input.boost=false
- r.stats.metres+=b.dist-this.prev.dist
+ const manual=this.dry?(this.by==='road'?input.gas*HELP.pushMps:Math.max(0,this.stroke-this.age)*HELP.paddleMps):0
+ move(b,input,this.level,this.dry?0:1,manual);input.boost=false
+ burn(this,b.dist-this.prev.dist)
  if(r.job){
  const brake=Math.max(0,Math.abs(this.prev.v)-Math.abs(b.v))/dt/9.81
  r.comfort=ride(r.comfort,dt,{brake,turn:Math.abs(b.turn*b.v)/9.81,load:r.job.type==='clinic'?1.6:1})
@@ -127,6 +141,12 @@ export class Game{
  action(k:string){
  const {run:r,b,page}=this,p=this.at
  if(page){
+ if(k==='m'&&page==='chart'||k==='follow'){this.show();return}
+ if(k==='unroute'){this.follow(this.stage?.site);this.show();return}
+ if(k.startsWith('to-')){this.destination=+k.slice(3);this.show('chart');return}
+ if(k==='fuel'){this.show('fuel');return}
+ if(k==='use'){refill(this);this.show();return}
+ if(k==='help'){help(this);if(this.page==='fuel')this.show();return}
  if(k==='escape'||k==='back'){this.show((page==='end'||page==='title')?'title':page==='share'?'end':['new','past'].includes(page)?this.from:this.active?'':'title');return}
  if(k==='new'||k==='past'){this.from=page;this.seed=newSeed();this.show(k)}
  if(k==='title'){this.save();this.active=false;this.show('title')}
@@ -151,7 +171,12 @@ export class Game{
  return
  }
  if(k==='escape'){this.save();this.show('pause')}
- if(k==='e'&&p&&!r.job)this.book(p)
+ if(k==='m')this.show('chart')
+ if(k==='e'&&p){if(!r.job)this.book(p);else this.show('fuel')}
+ if(k==='h')help(this)
+ if(k==='use')refill(this)
+ if(this.dry&&k!==this.side&&['a','d','arrowleft','arrowright'].includes(k)){this.side=k;this.stroke=this.age+1}
+ if(k==='fuel')this.show('fuel')
  if(k==='shift')input.boost=true
  if(k==='q'&&b.grounded){b.grounded=false;b.v=-1}
  if(k==='o'&&p?.spot!=='quiet'){b.engine=!b.engine;this.notice(b.engine?'Engine on':'Engine off')}
