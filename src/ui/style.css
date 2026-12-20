@@ -1,0 +1,36 @@
+@import './pixel.css';
+body{overflow:hidden;touch-action:none;user-select:none}
+#world,#ui,#hud{position:absolute;inset:0}
+#loading{position:absolute;top:45%;width:100%;text-align:center}
+.mark{z-index:99}
+button{background:none;border:none;color:inherit;font:inherit;cursor:pointer;touch-action:none}
+button:hover,button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+button:active{transform:translateY(2px)}
+.btn{height:42px;justify-content:center}
+#controls{display:none}
+#actions,#strip{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;justify-content:center}
+#actions{bottom:26px}#strip{top:20px}
+#mini{right:24px;bottom:40px;padding:4px}
+#mini>div{width:124px;height:124px;overflow:hidden;position:relative;background:var(--lake)}
+#map{position:absolute;width:1536px;height:2304px}
+#pin{position:absolute;left:calc(50% - 10px);top:calc(50% - 12px)}
+#stick{width:112px;height:112px;bottom:28px;left:24px;opacity:.86}
+#thumb{width:44px;height:44px;position:absolute;left:26px;top:26px;pointer-events:none}
+.pad{position:absolute;bottom:40px;right:18px;width:76px;height:78px}
+#brake{right:108px}
+#sign{left:24px;top:20px;padding:6px 8px}
+#helm{left:24px;bottom:20px;padding:6px 8px}
+#cash{right:24px;top:20px;padding:4px 8px}
+@media (pointer:coarse),(max-width:900px){
+ #controls{display:block}
+ #sign{left:12px;top:8px;padding:2px 4px}
+ #cash{right:12px;top:8px;padding:2px 4px}
+ #helm{left:50%;transform:translateX(-50%);bottom:8px;padding:0 4px}
+ #mini{right:12px;top:86px;bottom:auto}
+ #mini>div{width:72px;height:72px}
+ #actions{bottom:58px}
+ #strip{top:74px}
+ .wide{display:none!important}
+ .mark{right:14px;bottom:6px}
+}
+@media(max-width:600px){#sign .bn{display:none} #actions{bottom:156px} #helm{bottom:116px} #stick{bottom:8px;left:8px} #strip{top:202px}}

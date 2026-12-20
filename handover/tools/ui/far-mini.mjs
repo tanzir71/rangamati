@@ -1,0 +1,3 @@
+// node far-mini.mjs   One stop past the map, as water and ground types, for the chart window on screen 18. art.py colours it.
+import { farWater, farType, farSite, seedOf } from '../../../reference/missions/far.js'; import fs from 'fs';
+const S = seedOf('biju-4821'), s = farSite('karnaphuli', 1, S), N = 62, o = Buffer.alloc(N * N * 2); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = s.moor[0] + (i - 31) * 10, z = s.moor[1] + (j - 31) * 10, w = farWater(x, z, S); o[(j * N + i) * 2] = w[0] > 0 ? 3 : w[1] > 0 ? 2 : w[2] > 0 ? 1 : 0; o[(j * N + i) * 2 + 1] = farType(x, z, S); } fs.mkdirSync('render', { recursive: true }); fs.writeFileSync('render/far.bin', o); console.log(s);

@@ -1,0 +1,32 @@
+import type {Input} from './sim/motion'
+import {el} from './ui/hud'
+export const input:Input={gas:0,steer:0,brake:false,boost:false}
+export const keys=new Set<string>()
+let stick=0,gas=0,brake=false
+export function resetInput(){keys.clear();stick=gas=0;brake=input.boost=false;el('thumb').style.transform=''}
+export function readInput(){
+ input.gas=gas||Number(keys.has('w')||keys.has('arrowup'))-Number(keys.has('s')||keys.has('arrowdown'))
+ input.steer=stick||Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft'))
+ input.brake=brake||keys.has(' ')
+}
+export function bind(action:(key:string)=>void){
+ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
+ const k=e.key.toLowerCase();if(k===' '||k.startsWith('arrow'))e.preventDefault()
+ keys.add(k);if(!e.repeat)action(k)})
+ addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
+ addEventListener('blur',resetInput)
+ document.addEventListener('click',e=>{const btn=(e.target as Element).closest<HTMLElement>('[data-do]');if(btn)action(btn.dataset.do!)})
+ let tap=-Infinity,y=0
+ for(const id of ['stick','gas','brake']){
+ const node=el(id)
+ const update=(e:PointerEvent)=>{
+ if(id==='stick'){const rect=node.getBoundingClientRect();stick=Math.max(-1,Math.min(1,(e.clientX-rect.x-56)/36));if(Math.abs(stick)<.15)stick=0;el('thumb').style.transform='translateX('+Math.round(stick*34)+'px)'}
+ else if(id==='gas')gas=e.clientY-y>24?-1:1
+ else brake=true}
+ node.onpointerdown=e=>{node.setPointerCapture(e.pointerId)
+ if(id==='gas'){y=e.clientY;if(e.timeStamp-tap<340)action('shift');tap=e.timeStamp}
+ update(e)}
+ node.onpointermove=e=>{if(node.hasPointerCapture(e.pointerId))update(e)}
+ node.onlostpointercapture=()=>{if(id==='stick'){stick=0;el('thumb').style.transform=''}else if(id==='gas')gas=0;else brake=false}
+ }
+}
